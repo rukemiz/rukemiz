@@ -60,7 +60,10 @@ async function updateTasksNavBadge() {
 
 async function bootstrap() {
   applySavedTheme();
+  bindEvents();
   await db.init();
+  // ... дальше ваш текущий код без повторного bindEvents() внизу ...
+
   allStores = await db.seedInitialDataIfEmpty();
 
   // Подтягиваем актуальные посещения из облака
