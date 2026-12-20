@@ -1,4 +1,4 @@
-const CACHE_NAME = 'magnit-kuzbass-v44';
+const CACHE_NAME = 'magnit-kuzbass-v45';
 const ASSETS = [
   './',
   './index.html',
