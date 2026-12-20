@@ -1,10 +1,8 @@
-const CACHE_NAME = 'magnit-kuzbass-v33';
+const CACHE_NAME = 'magnit-kuzbass-v40';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
   './css/style.css',
   './js/app.js',
   './js/db.js',
@@ -12,14 +10,16 @@ const ASSETS = [
   './js/search.js',
   './js/acts.js',
   './js/tasks.js',
-  './js/sync.js',
-  './data/stores_merged.json',
-  './data/geocoded_addresses.json'
+  './js/sync.js'
 ];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)));
+  e.waitUntil(
+    caches.open(CACHE_NAME).then(cache =>
+      Promise.allSettled(ASSETS.map(url => cache.add(url)))
+    )
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -35,15 +35,23 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Игнорируем запросы иконки и служебные пути Live Server
   if (e.request.url.endsWith('favicon.ico') || e.request.url.includes('/ws')) {
     return;
   }
 
-  // Для тяжелых JSON-справочников используем кэш, для кода (HTML/JS/CSS) — сначала сеть
+  // Для справочников /data/ — сначала кэш, если нет — скачиваем и сохраняем
   if (e.request.url.includes('/data/')) {
     e.respondWith(
-      caches.match(e.request).then(cached => cached || fetch(e.request))
+      caches.match(e.request).then(cached => {
+        if (cached) return cached;
+        return fetch(e.request).then(res => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then(c => c.put(e.request, clone));
+          }
+          return res;
+        });
+      })
     );
     return;
   }

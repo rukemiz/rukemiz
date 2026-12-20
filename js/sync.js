@@ -1,28 +1,78 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 
-const SUPABASE_URL = 'https://qwayvemxkvpuhgajzwlz.supabase.co';
+const API_BASE = 'https://d5db5r6mi1odu1ldbmk4.pzzsjmlr.apigw.yandexcloud.net';
+const SUPABASE_DIRECT = 'https://' + 'qwayvemxkvpuhgajzwlz.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_GTbTUIPp490Dv6X42F5B9w_UWC2Sf-H';
 
 export class CloudSync {
   constructor() {
-    this.supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    this.baseUrl = API_BASE.includes('ВАШ_ДОМЕН') ? SUPABASE_DIRECT : API_BASE;
+    // Совместимость для вызова функции yandex-ocr (идёт напрямую в Supabase Edge Functions)
+    this.supabase = {
+      functions: {
+        invoke: async (fnName, { body }) => {
+          try {
+            const res = await fetch(`${SUPABASE_DIRECT}/functions/v1/${fnName}`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'apikey': SUPABASE_KEY,
+                'Authorization': `Bearer ${SUPABASE_KEY}`
+              },
+              body: JSON.stringify(body)
+            });
+            const data = await res.json();
+            if (!res.ok) return { data: null, error: { message: data?.error || `HTTP ${res.status}` } };
+            return { data, error: null };
+          } catch (err) {
+            return { data: null, error: { message: String(err) } };
+          }
+        }
+      }
+    };
+  }
+
+  async _rest(path, options = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const res = await fetch(`${this.baseUrl}${path}`, {
+        ...options,
+        signal: controller.signal,
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
+          'Content-Type': 'application/json',
+          ...(options.headers || {})
+        }
+      });
+      if (!res.ok) return null;
+      const text = await res.text();
+      return text ? JSON.parse(text) : true;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   // --- ПОСЕЩЕНИЯ ---
   async pushVisit(store) {
-    const { error } = await this.supabase.from('stores_state').upsert({
-      store_code: store.storeCode,
-      visited: store.visited,
-      visited_at: store.visitedAt,
-      updated_at: new Date().toISOString()
+    await this._rest('/rest/v1/stores_state', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({
+        store_code: store.storeCode,
+        visited: store.visited,
+        visited_at: store.visitedAt,
+        updated_at: new Date().toISOString()
+      })
     });
-    if (error) console.error('Ошибка синхронизации посещения:', error);
   }
 
   async pullVisits(localStores, db) {
-    const { data, error } = await this.supabase.from('stores_state').select('*');
-    if (error || !data) return localStores;
+    const data = await this._rest('/rest/v1/stores_state?select=*');
+    if (!Array.isArray(data)) return localStores;
 
     const remoteMap = new Map(data.map(item => [item.store_code, item]));
     for (const store of localStores) {
@@ -36,122 +86,124 @@ export class CloudSync {
     return localStores;
   }
 
-  // --- ФОТО АКТОВ С КОММЕНТАРИЯМИ И UUID ---
+  // --- ФОТО АКТОВ ---
   async uploadActPhoto(storeCode, blob, comment = '') {
     const actId = crypto.randomUUID();
     const filePath = `${storeCode}/${actId}.jpg`;
 
-    const { error: upErr } = await this.supabase.storage
-      .from('acts-photos')
-      .upload(filePath, blob, { contentType: 'image/jpeg' });
-    if (upErr) throw upErr;
+    const upRes = await fetch(`${this.baseUrl}/storage/v1/object/acts-photos/${filePath}`, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'image/jpeg'
+      },
+      body: blob
+    });
+    if (!upRes.ok) throw new Error('Ошибка загрузки фото в облако');
 
-    const { data: urlData } = this.supabase.storage
-      .from('acts-photos')
-      .getPublicUrl(filePath);
-
-    const { data: row, error: dbErr } = await this.supabase
-      .from('acts')
-      .insert({
+    const publicUrl = `${this.baseUrl}/storage/v1/object/public/acts-photos/${filePath}`;
+    const rows = await this._rest('/rest/v1/acts', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=representation' },
+      body: JSON.stringify({
         id: actId,
         store_code: storeCode,
         file_path: filePath,
-        public_url: urlData.publicUrl,
+        public_url: publicUrl,
         comment: comment.trim(),
         updated_at: new Date().toISOString()
       })
-      .select()
-      .single();
+    });
+    if (!Array.isArray(rows) || !rows[0]) throw new Error('Ошибка сохранения записи акта');
+    return rows[0];
+  }
 
-    if (dbErr) throw dbErr;
+  _rewritePhotoUrl(row) {
+    if (row && row.public_url && this.baseUrl !== SUPABASE_DIRECT) {
+      row.public_url = row.public_url.replace(SUPABASE_DIRECT, this.baseUrl);
+    }
     return row;
   }
 
-  // Получаем только активные (не удалённые) акты
-   // Получаем активные (не удалённые) акты для магазина или общие акты без привязки
   async getCloudActs(storeCode) {
-    let query = this.supabase
-      .from('acts')
-      .select('*')
-      .is('deleted_at', null)
-      .order('created_at', { ascending: false });
-
-    if (storeCode === 'UNASSIGNED') {
-      query = query.or('store_code.eq.UNASSIGNED,store_code.is.null');
-    } else {
-      query = query.eq('store_code', storeCode);
-    }
-
-    const { data, error } = await query;
-    return error ? [] : (data || []);
+    const filter = storeCode === 'UNASSIGNED'
+      ? 'or=(store_code.eq.UNASSIGNED,store_code.is.null)'
+      : `store_code=eq.${encodeURIComponent(storeCode)}`;
+    const data = await this._rest(`/rest/v1/acts?select=*&deleted_at=is.null&${filter}&order=created_at.desc`);
+    return Array.isArray(data) ? data.map(r => this._rewritePhotoUrl(r)) : [];
   }
-  // Получаем ВСЕ активные акты по всем магазинам (включая UNASSIGNED)
+
   async getAllCloudActs() {
-    const { data, error } = await this.supabase
-      .from('acts')
-      .select('*')
-      .is('deleted_at', null)
-      .order('created_at', { ascending: false });
-    return error ? [] : (data || []);
+    const data = await this._rest('/rest/v1/acts?select=*&deleted_at=is.null&order=created_at.desc');
+    return Array.isArray(data) ? data.map(r => this._rewritePhotoUrl(r)) : [];
   }
 
-
-  // Обновление комментария к фото
   async updateActComment(actId, comment) {
-    const { error } = await this.supabase
-      .from('acts')
-      .update({
+    await this._rest(`/rest/v1/acts?id=eq.${encodeURIComponent(actId)}`, {
+      method: 'PATCH',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify({
         comment: comment.trim(),
         updated_at: new Date().toISOString()
       })
-      .eq('id', actId);
-    if (error) throw error;
+    });
   }
 
-  // Мягкое удаление: стираем тяжёлый файл из Storage и ставим метку deleted_at в БД
   async deleteCloudAct(actRow) {
     if (actRow.file_path) {
-      await this.supabase.storage.from('acts-photos').remove([actRow.file_path]);
+      await fetch(`${this.baseUrl}/storage/v1/object/acts-photos/${actRow.file_path}`, {
+        method: 'DELETE',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`
+        }
+      }).catch(() => {});
     }
-    await this.supabase
-      .from('acts')
-      .update({
+    await this._rest(`/rest/v1/acts?id=eq.${encodeURIComponent(actRow.id)}`, {
+      method: 'PATCH',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify({
         deleted_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       })
-      .eq('id', actRow.id);
+    });
   }
 
   // --- ЗАЯВКИ (SMT) ---
   async pushTask(task) {
-    const { data, error } = await this.supabase
-      .from('tasks')
-      .insert({
+    const rows = await this._rest('/rest/v1/tasks', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=representation' },
+      body: JSON.stringify({
         ticket_number: task.ticketNumber,
         store_code: task.storeCode,
         store_address: task.storeAddress,
         raw_text: task.rawText,
         is_done: false
       })
-      .select()
-      .single();
-    if (error) throw error;
-    return data;
+    });
+    if (!Array.isArray(rows) || !rows[0]) throw new Error('Не удалось сохранить заявку');
+    return rows[0];
   }
 
   async getCloudTasks() {
-    const { data, error } = await this.supabase
-      .from('tasks')
-      .select('*')
-      .order('created_at', { ascending: false });
-    return error ? [] : (data || []);
+    const data = await this._rest('/rest/v1/tasks?select=*&order=created_at.desc');
+    return Array.isArray(data) ? data : [];
   }
 
   async updateCloudTask(id, isDone) {
-    await this.supabase.from('tasks').update({ is_done: isDone }).eq('id', id);
+    await this._rest(`/rest/v1/tasks?id=eq.${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ is_done: isDone })
+    });
   }
 
   async deleteCloudTask(id) {
-    await this.supabase.from('tasks').delete().eq('id', id);
+    await this._rest(`/rest/v1/tasks?id=eq.${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { 'Prefer': 'return=minimal' }
+    });
   }
 }
