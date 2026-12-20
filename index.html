@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#E60012">
+  <title>Магнит Кузбасс • Карты</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23E60012'/><text x='50' y='68' font-size='56' font-weight='bold' font-family='sans-serif' text-anchor='middle' fill='white'>М</text></svg>">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    const ymapsScript = document.createElement('script');
+    ymapsScript.src = 'https://' + 'api-maps.yandex.ru/2.1/?apikey=e6c7adcd-b9a6-44c1-8461-6376c6c80d00&lang=ru_RU';
+    document.head.appendChild(ymapsScript);
+  </script>
+</head>
+<body>
+
+  <!-- ЕДИНАЯ ПАНЕЛЬ НАВИГАЦИИ (На ПК — сверху как шапка сайта, на смартфоне — снизу) -->
+  <nav class="app-nav">
+    <div class="nav-brand">
+      <div class="brand-logo">М</div>
+      <div class="brand-text">
+        <span class="brand-title">Магнит Кузбасс</span>
+        <span class="brand-sub">Сервисная карта</span>
+      </div>
+    </div>
+
+    <div class="nav-links">
+      <button class="nav-item active" data-target="mapTab">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+        <span>Карта</span>
+      </button>
+
+      <button class="nav-item" data-target="tasksTab">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+        <span>Заявки</span>
+        <span id="navTasksBadge" class="nav-badge hidden">0</span>
+      </button>
+
+      <button class="nav-item" data-target="allActsTab">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+        <span>Акты</span>
+      </button>
+
+      <button class="nav-item" data-target="settingsTab">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span>Настройки</span>
+      </button>
+    </div>
+
+    <div class="nav-right-tools">
+      <button id="headerThemeBtn" class="theme-toggle-btn" title="Переключить тему">🌙</button>
+    </div>
+  </nav>
+
+  <!-- ВКЛАДКА 1: КАРТА + БОКОВАЯ ПАНЕЛЬ НА ПК -->
+  <div id="mapTab" class="tab-view active">
+    <aside class="map-sidebar">
+      <header class="top-bar">
+        <div class="search-box">
+          <svg class="search-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="searchInput" placeholder="Код, город, улица, дом..." autocomplete="off">
+          <button id="clearSearchBtn" class="icon-btn hidden" title="Очистить">✕</button>
+        </div>
+        <div class="filter-chips">
+          <button class="chip active" data-filter="ALL">Все (<span id="countAll">0</span>)</button>
+          <button class="chip" data-filter="UNVISITED">Не посещённые</button>
+          <button class="chip" data-filter="VISITED">Посещённые (<span id="countVisited">0</span>)</button>
+          <button class="chip" data-filter="MM">ММ</button>
+          <button class="chip" data-filter="MC">МК</button>
+          <button class="chip" data-filter="DG">МД</button>
+          <button class="chip" data-filter="GM">ГМ</button>
+        </div>
+        <div id="searchResults" class="search-dropdown hidden"></div>
+      </header>
+
+      <!-- Живой прокручиваемый список объектов на широком экране ПК -->
+      <div class="sidebar-list-header">
+        <span>Объекты на карте</span>
+        <span id="sidebarListCount" class="muted-pill">0</span>
+      </div>
+      <div id="sidebarStoreList" class="sidebar-store-list"></div>
+      <!-- НИЖНЯЯ ШТОРКА / КАРТОЧКА МАГАЗИНА -->
+  <section id="storeSheet" class="bottom-sheet hidden">
+    <div class="sheet-handle"></div>
+    <div class="sheet-content">
+      <div id="coLocatedTabs" class="colocated-tabs hidden"></div>
+
+      <div class="sheet-header">
+        <div>
+          <span id="sheetBadge" class="badge">ММ</span>
+          <h2 id="sheetCode">Код: 000000</h2>
+        </div>
+        <button id="closeSheetBtn" class="icon-btn">✕</button>
+      </div>
+
+      <p id="sheetAddress" class="sheet-address">Адрес...</p>
+      <p id="sheetHours" class="sheet-meta">График работы: —</p>
+
+      <div class="sheet-actions">
+        <button id="toggleVisitBtn" class="btn btn-primary">Отметить посещение</button>
+        <button id="openActsBtn" class="btn btn-secondary">📷 Акты (<span id="actsCount">0</span>)</button>
+        <a id="navBtn" href="#" target="_blank" class="btn btn-outline">🧭 Маршрут</a>
+      </div>
+    </div>
+  </section>
+    </aside>
+
+    <main id="map" class="map-container"></main>
+
+    <div class="map-controls">
+      <button id="locateMeBtn" class="fab-btn" title="Моё местоположение">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#E60012" stroke-width="2.2"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2" fill="#E60012"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 2: ЗАЯВКИ -->
+  <div id="tasksTab" class="tab-view hidden">
+    <div class="page-container">
+      <div class="section-header-row">
+        <div>
+          <h2>Заявки</h2>
+          <p class="muted" style="margin-top: 2px;">Синхронизация с мобильным приложением и распознавание фото</p>
+        </div>
+        <button id="refreshTasksBtn" class="btn btn-secondary btn-sm" style="flex: none;">🔄 Обновить</button>
+      </div>
+
+      <div class="card">
+        <textarea id="taskInput" rows="4" class="task-textarea" placeholder="Вставьте текст заявки или загрузите фото/скриншот..."></textarea>
+        
+        <div id="ocrStatus" class="upload-banner hidden" style="margin-top: 10px;">Распознавание через Яндекс Vision OCR...</div>
+
+        <div class="sheet-actions" style="margin-top: 12px;">
+          <button id="addTaskBtn" class="btn btn-primary">➕ Добавить заявку</button>
+          <label class="btn btn-secondary" style="cursor: pointer;">
+            🖼️ Скриншот заявки (OCR)
+            <input type="file" id="ocrFileInput" accept="image/*" hidden>
+          </label>
+        </div>
+      </div>
+
+      <div id="tasksList" class="tasks-list"></div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 3: ОБЩИЙ АРХИВ ВСЕХ АКТОВ -->
+  <div id="allActsTab" class="tab-view hidden">
+    <div class="page-container">
+      <div class="section-header-row">
+        <div>
+          <h2>Фотоархив актов (<span id="allActsTotalCount">0</span>)</h2>
+          <p class="muted" style="margin-top: 2px;">Все фотографии проверок с привязкой к точкам и общий архив</p>
+        </div>
+        <button id="refreshAllActsBtn" class="btn btn-secondary btn-sm" style="flex: none;">🔄 Обновить</button>
+      </div>
+
+      <div class="card" style="margin-top: 0; margin-bottom: 14px;">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <input type="text" id="allActsSearchInput" class="task-textarea" style="flex: 1; min-width: 220px; padding: 9px 12px;" placeholder="Поиск по коду магазина, адресу или комментарию...">
+          <select id="allActsFilterSelect" class="task-textarea" style="width: auto; padding: 9px 12px; cursor: pointer;">
+            <option value="ALL">Все фото</option>
+            <option value="ASSIGNED">С привязкой к магазину</option>
+            <option value="UNASSIGNED">Без привязки</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="allActsGrid" class="acts-grid" style="padding-bottom: 30px;"></div>
+    </div>
+  </div>
+  
+  <!-- ВКЛАДКА 4: НАСТРОЙКИ И БАЗА -->
+  <div id="settingsTab" class="tab-view hidden">
+    <div class="page-container">
+      <div class="section-header-row">
+        <div>
+          <h2>Настройки и синхронизация</h2>
+          <p class="muted" style="margin-top: 2px;">Статистика обхода точек и управление облачной базой</p>
+        </div>
+      </div>
+
+      <!-- Карточка прогресса посещений -->
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;">
+          <span style="font-weight: 700; font-size: 16px;">Прогресс посещений</span>
+          <span id="statPercent" style="font-weight: 700; color: #2e7d32; font-size: 15px;">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="statProgressBar" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 14px;">
+          <span>Всего точек: <strong id="statTotal">0</strong></span>
+          <span>Посещено: <strong id="statVisited" style="color: #2e7d32;">0</strong></span>
+        </div>
+      </div>
+
+
+            <!-- Карточка оформления -->
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <div style="font-weight: 600; font-size: 15px;">Тёмная тема оформления</div>
+            <div class="muted" style="margin-top: 2px;">Комфортный ночной режим интерфейса</div>
+          </div>
+          <button id="settingsThemeToggleBtn" class="btn btn-secondary btn-sm" style="flex: none;">Включить</button>
+        </div>
+      </div>
+
+      <!-- Карточка синхронизации и базы -->
+      <div class="card">
+        <div style="font-weight: 600; font-size: 15px; margin-bottom: 12px;">Облако и база магазинов</div>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <button id="syncCloudBtn" class="btn btn-primary" style="width: 100%;">
+            ☁️ Синхронизировать с телефоном
+          </button>
+          <button id="openUnassignedActsBtn" class="btn btn-secondary" style="width: 100%;">
+            📷 Общие фото актов (без привязки к магазину)
+          </button>
+          <button id="resetDbBtn" class="btn btn-outline" style="width: 100%;">
+            Перезагрузить исходные JSON в базу
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+
+  <!-- МОДАЛЬНОЕ ОКНО ФОТОАРХИВА АКТОВ -->
+  <div id="actsModal" class="modal-overlay hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h3 id="actsModalTitle">Акты • #000000</h3>
+          <p id="actsModalSub" class="muted" style="margin-top: 2px; font-size: 12px;"></p>
+        </div>
+        <button id="closeActsModalBtn" class="icon-btn">✕</button>
+      </div>
+
+      <div class="acts-toolbar" style="flex-direction: column; gap: 8px;">
+        <input type="text" id="actInitialNote" class="task-textarea" style="padding: 8px 12px;" placeholder="Комментарий к фото (необязательно)...">
+        <label class="btn btn-primary" style="cursor: pointer;">
+          📷 Камера / Галерея
+          <input type="file" id="actFileInput" accept="image/*" multiple hidden>
+        </label>
+      </div>
+
+      <div id="actsUploadStatus" class="upload-banner hidden">Сжатие и сохранение...</div>
+      <div id="actsGrid" class="acts-grid"></div>
+    </div>
+  </div>
+
+  <!-- ПОЛНОЭКРАННЫЙ ПРОСМОТР ФОТО -->
+  <div id="photoViewer" class="photo-viewer hidden">
+    <div class="viewer-top">
+      <a id="viewerDownloadBtn" href="#" download="act.jpg" class="btn btn-secondary" style="flex: none; padding: 8px 14px;">⬇️ Скачать</a>
+      <button id="closeViewerBtn" class="icon-btn" style="color: #fff; font-size: 24px;">✕</button>
+    </div>
+    <img id="viewerImg" src="" alt="Просмотр акта">
+    <div id="viewerCaption" class="viewer-caption hidden"></div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
