@@ -881,6 +881,15 @@ body, html {
 height: 100dvh;
 overflow: hidden;
 }
+  .mobile-sheet-handle {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 16px 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+    touch-action: none;
+  }
+
 .app-nav {
 display: none;
 }
