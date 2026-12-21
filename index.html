@@ -7,16 +7,18 @@
   <title>Магнит Кузбасс • Карты</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23E60012'/><text x='50' y='68' font-size='56' font-weight='bold' font-family='sans-serif' text-anchor='middle' fill='white'>М</text></svg>">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=3">
   <script>
-    const ymapsScript = document.createElement('script');
-    ymapsScript.src = 'https://' + 'api-maps.yandex.ru/2.1/?apikey=e6c7adcd-b9a6-44c1-8461-6376c6c80d00&lang=ru_RU';
-    document.head.appendChild(ymapsScript);
+    (function() {
+      const s = document.createElement('script');
+       s.src = 'https://api-maps.yandex.ru/2.1/?apikey=376e6e43-6cde-47f5-a81e-67995950ca19&lang=ru_RU';
+      document.head.appendChild(s);
+    })();
   </script>
 </head>
 <body>
 
-  <!-- ЕДИНАЯ ПАНЕЛЬ НАВИГАЦИИ (На ПК — сверху как шапка сайта, на смартфоне — снизу) -->
+  <!-- НАВИГАЦИЯ (На ПК — верхняя шапка, на смартфоне — нижняя панель во вкладках) -->
   <nav class="app-nav">
     <div class="nav-brand">
       <div class="brand-logo">М</div>
@@ -54,9 +56,17 @@
     </div>
   </nav>
 
-  <!-- ВКЛАДКА 1: КАРТА + БОКОВАЯ ПАНЕЛЬ НА ПК -->
+  <!-- ВКЛАДКА 1: КАРТА + БОКОВАЯ ПАНЕЛЬ / НИЖНЯЯ ШТОРКА -->
   <div id="mapTab" class="tab-view active">
     <aside class="map-sidebar">
+      <div id="mobileSheetHandle" class="mobile-sheet-handle">
+        <div class="sheet-pill"></div>
+        <div class="mobile-sheet-title-row">
+          <span class="mobile-sheet-title">Магазины Кузбасса</span>
+          <span id="mobileSheetCount" class="muted-pill">0</span>
+        </div>
+      </div>
+
       <header class="top-bar">
         <div class="search-box">
           <svg class="search-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
@@ -75,41 +85,47 @@
         <div id="searchResults" class="search-dropdown hidden"></div>
       </header>
 
-      <!-- Живой прокручиваемый список объектов на широком экране ПК -->
       <div class="sidebar-list-header">
         <span>Объекты на карте</span>
         <span id="sidebarListCount" class="muted-pill">0</span>
       </div>
       <div id="sidebarStoreList" class="sidebar-store-list"></div>
-      <!-- НИЖНЯЯ ШТОРКА / КАРТОЧКА МАГАЗИНА -->
-  <section id="storeSheet" class="bottom-sheet hidden">
-    <div class="sheet-handle"></div>
-    <div class="sheet-content">
-      <div id="coLocatedTabs" class="colocated-tabs hidden"></div>
-
-      <div class="sheet-header">
-        <div>
-          <span id="sheetBadge" class="badge">ММ</span>
-          <h2 id="sheetCode">Код: 000000</h2>
-        </div>
-        <button id="closeSheetBtn" class="icon-btn">✕</button>
-      </div>
-
-      <p id="sheetAddress" class="sheet-address">Адрес...</p>
-      <p id="sheetHours" class="sheet-meta">График работы: —</p>
-
-      <div class="sheet-actions">
-        <button id="toggleVisitBtn" class="btn btn-primary">Отметить посещение</button>
-        <button id="openActsBtn" class="btn btn-secondary">📷 Акты (<span id="actsCount">0</span>)</button>
-        <a id="navBtn" href="#" target="_blank" class="btn btn-outline">🧭 Маршрут</a>
-      </div>
-    </div>
-  </section>
     </aside>
+
+    <!-- КАРТОЧКА ВЫБРАННОГО МАГАЗИНА -->
+    <section id="storeSheet" class="bottom-sheet hidden">
+      <div class="sheet-handle"></div>
+      <div class="sheet-content">
+        <div id="coLocatedTabs" class="colocated-tabs hidden"></div>
+
+        <div class="sheet-header">
+          <div>
+            <span id="sheetBadge" class="badge">ММ</span>
+            <h2 id="sheetCode">Код: 000000</h2>
+          </div>
+          <button id="closeSheetBtn" class="icon-btn">✕</button>
+        </div>
+
+        <p id="sheetAddress" class="sheet-address">Адрес...</p>
+        <p id="sheetHours" class="sheet-meta">График работы: —</p>
+
+        <div class="sheet-actions">
+          <button id="toggleVisitBtn" class="btn btn-primary">Отметить посещение</button>
+          <button id="openActsBtn" class="btn btn-secondary">📷 Акты (<span id="actsCount">0</span>)</button>
+          <a id="navBtn" href="#" target="_blank" class="btn btn-outline">🧭 Маршрут</a>
+        </div>
+      </div>
+    </section>
 
     <main id="map" class="map-container"></main>
 
-    <div class="map-controls">
+    <!-- Плавающие кнопки поверх карты -->
+    <div class="mobile-top-right-controls">
+      <button id="mobileFloatingTicketsBtn" class="floating-tickets-pill">
+        📋 Заявки: <span id="mobileTicketsCount">0</span>
+      </button>
+      <button id="mobileSettingsFab" class="fab-btn" title="Настройки">⚙️</button>
+      <button id="mobileActsFab" class="fab-btn" title="Фотоархив актов">📷</button>
       <button id="locateMeBtn" class="fab-btn" title="Моё местоположение">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#E60012" stroke-width="2.2"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2" fill="#E60012"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg>
       </button>
@@ -196,8 +212,7 @@
         </div>
       </div>
 
-
-            <!-- Карточка оформления -->
+      <!-- Карточка оформления -->
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <div>
@@ -225,8 +240,6 @@
       </div>
     </div>
   </div>
-
-  
 
   <!-- МОДАЛЬНОЕ ОКНО ФОТОАРХИВА АКТОВ -->
   <div id="actsModal" class="modal-overlay hidden">
@@ -262,6 +275,6 @@
     <div id="viewerCaption" class="viewer-caption hidden"></div>
   </div>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=3"></script>
 </body>
 </html>

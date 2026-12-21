@@ -1,4 +1,3 @@
-
 import { StoreDB } from './db.js';
 import { MagnitMap } from './map.js';
 import { SmartSearch } from './search.js';
@@ -51,23 +50,26 @@ function toggleTheme() {
 
 async function updateTasksNavBadge() {
   const badge = document.getElementById('navTasksBadge');
-  if (!badge) return;
+  const mobileCount = document.getElementById('mobileTicketsCount');
+  const mobilePill = document.getElementById('mobileFloatingTicketsBtn');
+
   const tasks = await cloud.getCloudTasks();
   const activeCount = tasks.filter(t => !t.is_done).length;
-  badge.textContent = activeCount;
-  badge.classList.toggle('hidden', activeCount === 0);
+
+  if (badge) {
+    badge.textContent = activeCount;
+    badge.classList.toggle('hidden', activeCount === 0);
+  }
+  if (mobileCount) mobileCount.textContent = activeCount;
+  if (mobilePill) mobilePill.classList.toggle('has-active', activeCount > 0);
 }
 
 async function bootstrap() {
   applySavedTheme();
   bindEvents();
+
   await db.init();
-  // ... дальше ваш текущий код без повторного bindEvents() внизу ...
-
   allStores = await db.seedInitialDataIfEmpty();
-
-  // Подтягиваем актуальные посещения из облака
-  allStores = await cloud.pullVisits(allStores, db);
   actsManager.setStores(allStores);
   searchEngine = new SmartSearch(allStores);
 
@@ -80,10 +82,23 @@ async function bootstrap() {
 
   updateCounters();
   renderSidebarStoreList();
-  await mapController.init(allStores);
-  await tasksManager.renderTasks();
-  await updateTasksNavBadge();
-  bindEvents();
+
+  const mapPromise = mapController.init(allStores);
+
+  cloud.pullVisits(allStores, db).then(async (updated) => {
+    allStores = updated;
+    actsManager.setStores(allStores);
+    searchEngine.setStores(allStores);
+    updateCounters();
+    renderSidebarStoreList();
+    await mapPromise;
+    mapController.renderStores(allStores);
+    mapController.applyFilter(currentFilter);
+  }).catch(() => {});
+
+  tasksManager.renderTasks().then(() => updateTasksNavBadge()).catch(() => {});
+
+  await mapPromise;
   registerServiceWorker();
 }
 
@@ -106,10 +121,10 @@ function updateCounters() {
   if (bar) bar.style.width = `${pct}%`;
 }
 
-// Отрисовка списка магазинов в левой панели на широком экране ПК
 function renderSidebarStoreList() {
   const listEl = document.getElementById('sidebarStoreList');
   const countEl = document.getElementById('sidebarListCount');
+  const mobileSheetCount = document.getElementById('mobileSheetCount');
   if (!listEl) return;
 
   const query = (document.getElementById('searchInput')?.value || '').trim();
@@ -120,14 +135,14 @@ function renderSidebarStoreList() {
     if (currentFilter === 'VISITED') return s.visited;
     if (currentFilter === 'UNVISITED') return !s.visited;
     return s.storeTypeV2 === currentFilter;
-    });
-
+  });
 
   if (countEl) countEl.textContent = list.length;
+  if (mobileSheetCount) mobileSheetCount.textContent = list.length;
 
   listEl.innerHTML = '';
-  const slice = list.slice(0, 120); // показываем первые 120 для мгновенного отклика
-   const shortLabels = { MM: 'ММ', MC: 'МК', DG: 'МД', GM: 'ГМ', ME: 'МЭ' };
+  const slice = list.slice(0, 120);
+  const shortLabels = { MM: 'ММ', MC: 'МК', DG: 'МД', GM: 'ГМ', ME: 'МЭ' };
 
   slice.forEach(store => {
     const typeCode = store.storeTypeV2 || 'MM';
@@ -149,13 +164,14 @@ function renderSidebarStoreList() {
       }
     `;
     item.onclick = () => {
+      const sidebar = document.querySelector('.map-sidebar');
+      if (sidebar) sidebar.classList.remove('expanded');
       mapController.focusOnStore(store);
       const coLocated = mapController.findCoLocatedStores(store);
       openStoreSheet(store, coLocated);
     };
     listEl.appendChild(item);
   });
-
 }
 
 function renderSearchResults(query) {
@@ -172,8 +188,7 @@ function renderSearchResults(query) {
 
   clearBtn.classList.remove('hidden');
 
-  // На широком экране ПК результаты сразу фильтруются в левом списке, выпадающее меню не нужно
-  if (window.innerWidth >= 860) {
+  if (window.innerWidth >= 860 || document.querySelector('.map-sidebar')?.classList.contains('expanded')) {
     dropdown.classList.add('hidden');
     return;
   }
@@ -186,7 +201,7 @@ function renderSearchResults(query) {
   }
 
   dropdown.innerHTML = '';
-    const shortLabels = { MM: 'ММ', MC: 'МК', DG: 'МД', GM: 'ГМ', ME: 'МЭ' };
+  const shortLabels = { MM: 'ММ', MC: 'МК', DG: 'МД', GM: 'ГМ', ME: 'МЭ' };
 
   matches.forEach(store => {
     const typeCode = store.storeTypeV2 || 'MM';
@@ -216,7 +231,6 @@ function renderSearchResults(query) {
     };
     dropdown.appendChild(item);
   });
-
 
   dropdown.classList.remove('hidden');
 }
@@ -274,48 +288,56 @@ async function openStoreSheet(store, coLocated = [store]) {
 
   const cloudActs = await cloud.getCloudActs(store.storeCode);
   if (selectedStore && selectedStore.storeCode === store.storeCode) {
-    document.getElementById('actsCount').textContent = cloudActs.length;
-  }
+document.getElementById('actsCount').textContent = cloudActs.length;
 }
-
+}
 function bindEvents() {
-  const searchInput = document.getElementById('searchInput');
-  const clearSearchBtn = document.getElementById('clearSearchBtn');
-
-  document.getElementById('headerThemeBtn')?.addEventListener('click', toggleTheme);
-  document.getElementById('settingsThemeToggleBtn')?.addEventListener('click', toggleTheme);
-
-  document.getElementById('openActsBtn').onclick = () => {
-    if (selectedStore) actsManager.openModal(selectedStore);
-  };
-  document.getElementById('closeActsModalBtn').onclick = () => actsManager.closeModal();
-  document.getElementById('actFileInput').onchange = (e) => {
-    actsManager.handleFilesUpload(e.target.files);
-    e.target.value = '';
-  };
-  document.getElementById('closeViewerBtn').onclick = () => {
-    document.getElementById('photoViewer').classList.add('hidden');
-  };
-
-  document.getElementById('addTaskBtn').onclick = async () => {
-    const input = document.getElementById('taskInput');
-    await tasksManager.createFromText(input.value);
-    input.value = '';
-    await updateTasksNavBadge();
-  };
-
-  const refreshTasksBtn = document.getElementById('refreshTasksBtn');
-  if (refreshTasksBtn) {
-    refreshTasksBtn.onclick = async () => {
-      await tasksManager.renderTasks();
-      await updateTasksNavBadge();
-    };
-  }
-
-  const refreshAllActsBtn = document.getElementById('refreshAllActsBtn');
-  if (refreshAllActsBtn) {
-    refreshAllActsBtn.onclick = () => actsManager.renderAllActsGallery(true);
-  }
+const searchInput = document.getElementById('searchInput');
+const clearSearchBtn = document.getElementById('clearSearchBtn');
+const sidebar = document.querySelector('.map-sidebar');
+const mobileHandle = document.getElementById('mobileSheetHandle');
+if (mobileHandle && sidebar) {
+mobileHandle.onclick = () => sidebar.classList.toggle('expanded');
+}
+document.getElementById('mobileFloatingTicketsBtn')?.addEventListener('click', () => {
+document.querySelector('.nav-item[data-target="tasksTab"]')?.click();
+});
+document.getElementById('mobileSettingsFab')?.addEventListener('click', () => {
+document.querySelector('.nav-item[data-target="settingsTab"]')?.click();
+});
+document.getElementById('mobileActsFab')?.addEventListener('click', () => {
+document.querySelector('.nav-item[data-target="allActsTab"]')?.click();
+});
+document.getElementById('headerThemeBtn')?.addEventListener('click', toggleTheme);
+document.getElementById('settingsThemeToggleBtn')?.addEventListener('click', toggleTheme);
+document.getElementById('openActsBtn').onclick = () => {
+if (selectedStore) actsManager.openModal(selectedStore);
+};
+document.getElementById('closeActsModalBtn').onclick = () => actsManager.closeModal();
+document.getElementById('actFileInput').onchange = (e) => {
+actsManager.handleFilesUpload(e.target.files);
+e.target.value = '';
+};
+document.getElementById('closeViewerBtn').onclick = () => {
+document.getElementById('photoViewer').classList.add('hidden');
+};
+document.getElementById('addTaskBtn').onclick = async () => {
+const input = document.getElementById('taskInput');
+await tasksManager.createFromText(input.value);
+input.value = '';
+await updateTasksNavBadge();
+};
+const refreshTasksBtn = document.getElementById('refreshTasksBtn');
+if (refreshTasksBtn) {
+refreshTasksBtn.onclick = async () => {
+await tasksManager.renderTasks();
+await updateTasksNavBadge();
+};
+}
+const refreshAllActsBtn = document.getElementById('refreshAllActsBtn');
+if (refreshAllActsBtn) {
+refreshAllActsBtn.onclick = () => actsManager.renderAllActsGallery(true);
+}
 const allActsSearchInput = document.getElementById('allActsSearchInput');
 if (allActsSearchInput) {
 allActsSearchInput.oninput = () => actsManager.renderAllActsGallery(false);
@@ -339,6 +361,7 @@ e.target.value = '';
 };
 searchInput.oninput = (e) => renderSearchResults(e.target.value);
 searchInput.onfocus = (e) => {
+if (window.innerWidth < 960 && sidebar) sidebar.classList.add('expanded');
 if (e.target.value.trim()) renderSearchResults(e.target.value);
 };
 clearSearchBtn.onclick = () => {
@@ -379,6 +402,7 @@ document.querySelectorAll('.nav-item').forEach(btn => {
 btn.onclick = async () => {
 document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
 btn.classList.add('active');
+document.body.classList.toggle('subtab-open', btn.dataset.target !== 'mapTab');
 document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
 document.getElementById(btn.dataset.target).classList.remove('hidden');
 document.getElementById('storeSheet').classList.add('hidden');

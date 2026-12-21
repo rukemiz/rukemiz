@@ -1,4 +1,3 @@
-
 :root {
   --bg-app: #f3f4f6;
   --bg-surface: #ffffff;
@@ -42,10 +41,12 @@ body, html {
   color: var(--text-primary);
 }
 
-.hidden { display: none !important; }
+.hidden {
+  display: none !important;
+}
 
 /* =========================================================
-   НАВИГАЦИЯ (Мобильная — снизу, ПК — верхняя шапка)
+   НАВИГАЦИЯ
    ========================================================= */
 .app-nav {
   position: fixed;
@@ -61,7 +62,8 @@ body, html {
   justify-content: space-around;
 }
 
-.nav-brand, .nav-right-tools {
+.nav-brand,
+.nav-right-tools {
   display: none;
 }
 
@@ -112,7 +114,6 @@ body, html {
   position: relative;
   overflow-y: auto;
 }
-.tab-view.hidden { display: none; }
 
 .map-container {
   width: 100%;
@@ -148,22 +149,12 @@ body, html {
 }
 
 /* =========================================================
-   ПОИСК И БОКОВАЯ ПАНЕЛЬ КАРТЫ
+   ПОИСК И ФИЛЬТРЫ
    ========================================================= */
 .top-bar {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  z-index: 1000;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  pointer-events: none;
-}
-
-.search-box, .filter-chips, .search-dropdown {
-  pointer-events: auto;
 }
 
 .search-box {
@@ -177,7 +168,10 @@ body, html {
   box-shadow: var(--shadow-md);
 }
 
-.search-svg { color: var(--text-muted); flex-shrink: 0; }
+.search-svg {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
 
 .search-box input {
   flex: 1;
@@ -197,16 +191,18 @@ body, html {
   color: var(--text-muted);
   border-radius: 8px;
 }
-.icon-btn:hover { background: var(--bg-subtle); }
+.icon-btn:hover {
+  background: var(--bg-subtle);
+}
 
-
-/* Чипы фильтров — аккуратный перенос на 2 строки, чтобы ничего не обрезалось */
 .filter-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.filter-chips::-webkit-scrollbar { display: none; }
+.filter-chips::-webkit-scrollbar {
+  display: none;
+}
 
 .chip {
   background: var(--bg-chip);
@@ -221,7 +217,9 @@ body, html {
   cursor: pointer;
   transition: all 0.15s ease;
 }
-.chip:hover { border-color: #999; }
+.chip:hover {
+  border-color: #999;
+}
 .chip.active {
   background: var(--brand-red);
   color: #fff;
@@ -247,11 +245,23 @@ body, html {
   border-bottom: 1px solid var(--border-color);
   cursor: pointer;
 }
-.search-item:last-child { border-bottom: none; }
-.search-item:hover { background: var(--bg-subtle); }
+.search-item:last-child {
+  border-bottom: none;
+}
+.search-item:hover {
+  background: var(--bg-subtle);
+}
 
-.search-item-main { flex: 1; min-width: 0; }
-.search-item-title { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 2px; }
+.search-item-main {
+  flex: 1;
+  min-width: 0;
+}
+.search-item-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
 .search-item-addr {
   font-size: 12.5px;
   color: var(--text-secondary);
@@ -267,11 +277,14 @@ body, html {
   flex-shrink: 0;
   background: var(--brand-red);
 }
-.search-status-dot.visited { background: var(--brand-green); }
-.search-empty { padding: 16px; text-align: center; color: var(--text-muted); font-size: 14px; }
-
-.sidebar-list-header, .sidebar-store-list {
-  display: none;
+.search-status-dot.visited {
+  background: var(--brand-green);
+}
+.search-empty {
+  padding: 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
 }
 
 /* Кнопка геолокации */
@@ -287,34 +300,25 @@ body, html {
   border-radius: 50%;
   border: 1px solid var(--border-color);
   background: var(--bg-surface);
+  color: var(--text-primary);
   box-shadow: var(--shadow-md);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
 }
-.fab-btn:hover { background: var(--bg-subtle); }
+.fab-btn:hover {
+  background: var(--bg-subtle);
+}
 
 /* =========================================================
-   КАРТОЧКА МАГАЗИНА
+   КАРТОЧКА МАГАЗИНА (ОБЩИЕ ЭЛЕМЕНТЫ)
    ========================================================= */
-  /* Карточка выбранного магазина аккуратно встроена в левую панель */
-  .bottom-sheet {
-    position: relative;
-    left: auto;
-    right: auto;
-    bottom: auto;
-    width: 100%;
-    border-radius: 0;
-    border: none;
-    border-top: 2px solid var(--brand-red);
-    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
-    flex-shrink: 0;
-  }
-  .bottom-sheet.hidden {
-    display: none !important;
-  }
-
+.bottom-sheet {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  padding: 16px;
+}
 
 .sheet-handle {
   width: 40px;
@@ -362,13 +366,61 @@ body, html {
   font-weight: 700;
   margin-bottom: 4px;
 }
-.sheet-address { font-size: 14.5px; color: var(--text-primary); margin-bottom: 6px; line-height: 1.4; }
-.sheet-meta { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; }
+.sheet-address {
+  font-size: 14.5px;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+.sheet-meta {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
 
-.sheet-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.sheet-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 
 /* =========================================================
-   КНОПКИ
+   БЕЙДЖИ ФОРМАТОВ И СТАТУСОВ
+   ========================================================= */
+.type-pill {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+.type-pill.MM, .badge.MM { background: #E60012; }
+.type-pill.MC, .badge.MC { background: #8E24AA; }
+.type-pill.DG, .badge.DG { background: #EF6C00; }
+.type-pill.GM, .badge.GM, .type-pill.ME, .badge.ME { background: #1565C0; }
+
+.visited-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(46, 125, 50, 0.12);
+  color: #2e7d32;
+  flex-shrink: 0;
+}
+body.dark-theme .visited-pill {
+  background: rgba(102, 187, 106, 0.18);
+  color: #66bb6a;
+}
+
+/* =========================================================
+   КНОПКИ И ПРОГРЕСС-БАР
    ========================================================= */
 .btn {
   flex: 1;
@@ -390,9 +442,6 @@ body, html {
 .btn-secondary { background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-color); }
 .btn-outline { border: 1px solid var(--border-color); color: var(--text-primary); background: var(--bg-surface); }
 
-/* =========================================================
-   ПРОГРЕСС-БАР В НАСТРОЙКАХ
-   ========================================================= */
 .progress-track {
   width: 100%;
   height: 10px;
@@ -409,7 +458,7 @@ body, html {
 }
 
 /* =========================================================
-   АКТЫ И ФОТОАРХИВ
+   АКТЫ, ФОТОАРХИВ И ПРОСМОТРЩИК
    ========================================================= */
 .modal-overlay {
   position: fixed;
@@ -439,17 +488,25 @@ body, html {
   border-bottom: 1px solid var(--border-color);
 }
 
-.acts-toolbar { padding: 12px 0; display: flex; gap: 8px; }
-
+.acts-toolbar {
+padding: 12px 0;
+display: flex;
+gap: 8px;
+}
 .upload-banner {
-  background: #fff3cd;
-  color: #856404;
-  padding: 9px 12px;
-  border-radius: 10px;
-  font-size: 13px;
+background: #fff3cd;
+color: #856404;
+padding: 9px 12px;
+border-radius: 10px;
+font-size: 13px;
 font-weight: 500;
 text-align: center;
 margin-bottom: 10px;
+}
+body.dark-theme .upload-banner {
+background: rgba(255, 193, 7, 0.15);
+color: #ffd54f;
+border: 1px solid rgba(255, 193, 7, 0.3);
 }
 .acts-grid {
 flex: 1;
@@ -477,9 +534,24 @@ display: flex;
 flex-direction: column;
 box-shadow: var(--shadow-sm);
 }
-.act-store-header { padding: 8px 10px 6px; background: var(--bg-surface); border-bottom: 1px solid var(--border-color); }
-.act-store-badge { font-size: 12px; font-weight: 700; color: var(--brand-red); margin-bottom: 2px; }
-.act-store-addr { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act-store-header {
+padding: 8px 10px 6px;
+background: var(--bg-surface);
+border-bottom: 1px solid var(--border-color);
+}
+.act-store-badge {
+font-size: 12px;
+font-weight: 700;
+color: var(--brand-red);
+margin-bottom: 2px;
+}
+.act-store-addr {
+font-size: 11px;
+color: var(--text-muted);
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
 .act-card img {
 width: 100%;
 height: 160px;
@@ -514,9 +586,21 @@ font-size: 11px;
 color: var(--text-muted);
 background: var(--bg-surface);
 }
-.act-jump-btn { border: none; background: var(--bg-subtle); border-radius: 6px; font-size: 13px; cursor: pointer; padding: 3px 6px; }
-.act-del-btn { border: none; background: none; font-size: 15px; cursor: pointer; padding: 2px 4px; }
-/* Полноэкранный просмотрщик фото */
+.act-jump-btn {
+border: none;
+background: var(--bg-subtle);
+border-radius: 6px;
+font-size: 13px;
+cursor: pointer;
+padding: 3px 6px;
+}
+.act-del-btn {
+border: none;
+background: none;
+font-size: 15px;
+cursor: pointer;
+padding: 2px 4px;
+}
 .photo-viewer {
 position: fixed;
 inset: 0;
@@ -589,8 +673,18 @@ justify-content: space-between;
 align-items: center;
 margin-bottom: 6px;
 }
-.task-code { font-size: 12px; font-weight: 600; color: var(--text-muted); }
-.task-addr { font-size: 14.5px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; line-height: 1.35; }
+.task-code {
+font-size: 12px;
+font-weight: 600;
+color: var(--text-muted);
+}
+.task-addr {
+font-size: 14.5px;
+font-weight: 600;
+color: var(--text-primary);
+margin-bottom: 8px;
+line-height: 1.35;
+}
 .task-problem-box {
 font-size: 13px;
 color: var(--text-secondary);
@@ -602,12 +696,19 @@ white-space: pre-wrap;
 word-break: break-word;
 line-height: 1.45;
 }
-.task-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.task-actions {
+display: flex;
+gap: 8px;
+flex-wrap: wrap;
+}
 /* =========================================================
-АДАПТАЦИЯ ПОД ШИРОКИЙ ЭКРАН КОМПЬЮТЕРА (DESKTOP >= 860px)
-========================================================= /
-@media (min-width: 860px) {
-/ Верхняя шапка сайта вместо нижней панели */
+ДЕСКТОПНАЯ ВЕРСИЯ (>= 1025px)
+========================================================= */
+@media (min-width: 1025px) {
+.mobile-sheet-handle,
+.mobile-top-right-controls {
+display: none !important;
+}
 .app-nav {
 top: 0;
 bottom: auto;
@@ -673,12 +774,10 @@ font-size: 17px;
 cursor: pointer;
 }
 .theme-toggle-btn:hover { filter: brightness(0.95); }
-/* Сдвигаем рабочую область под верхнюю шапку */
 .tab-view {
 margin-top: 62px;
 height: calc(100vh - 62px);
 }
-/* Вкладка карты превращается в двухколоночный экран: слева список, справа карта */
 #mapTab.active {
 display: flex;
 }
@@ -693,13 +792,8 @@ flex-direction: column;
 z-index: 950;
 }
 .top-bar {
-position: relative;
-top: auto;
-left: auto;
-right: auto;
 padding: 14px 14px 10px;
 border-bottom: 1px solid var(--border-color);
-pointer-events: auto;
 }
 .search-box {
 box-shadow: none;
@@ -749,24 +843,19 @@ flex: 1;
 height: 100%;
 }
 .map-controls {
-bottom: 24px;
 right: 20px;
+bottom: 24px;
 }
-/* Карточка выбранного магазина аккуратно всплывает поверх левой панели снизу */
 .bottom-sheet {
-left: 14px;
-right: auto;
-bottom: 16px;
-width: 372px;
-border-radius: 18px;
-border: 1px solid var(--border-color);
-box-shadow: var(--shadow-md);
+position: relative;
+width: 100%;
+border-top: 2px solid var(--brand-red);
+box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+flex-shrink: 0;
 }
-.bottom-sheet.hidden {
-transform: translateY(20px);
-opacity: 0;
+.sheet-handle {
+display: none;
 }
-.sheet-handle { display: none; }
 .modal-overlay {
 justify-content: center;
 align-items: center;
@@ -783,35 +872,174 @@ border: 1px solid var(--border-color);
 grid-template-columns: repeat(3, 1fr);
 gap: 14px;
 }
-/* Цветные бейджи форматов магазинов */
-.type-pill {
-  display: inline-block;
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #fff;
-  letter-spacing: 0.02em;
-  vertical-align: middle;
 }
-.type-pill.MM, .badge.MM { background: #E60012; } /* Магнит у дома */
-.type-pill.MC, .badge.MC { background: #8E24AA; } /* Магнит Косметик */
-.type-pill.DG, .badge.DG { background: #EF6C00; } /* Моя Цена / Дискаунтер */
-.type-pill.GM, .badge.GM, .type-pill.ME, .badge.ME { background: #1565C0; } /* Гипермаркет */
-
-.visited-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  background: rgba(46, 125, 50, 0.12);
-  color: #2e7d32;
-  flex-shrink: 0;
+/* =========================================================
+МОБИЛЬНАЯ ВЕРСИЯ (<= 1024px)
+========================================================= */
+@media (max-width: 1024px) {
+body, html {
+height: 100dvh;
+overflow: hidden;
 }
-body.dark-theme .visited-pill {
-  background: rgba(102, 187, 106, 0.18);
-  color: #66bb6a;
+.app-nav {
+display: none;
+}
+.tab-view {
+margin-top: 0 !important;
+height: 100dvh !important;
+}
+#mapTab.active {
+display: block;
+position: relative;
+height: 100dvh;
+}
+#map, .map-container {
+width: 100%;
+height: 100%;
+display: block;
+}
+.mobile-top-right-controls {
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+gap: 10px;
+position: fixed;
+top: 14px;
+right: 12px;
+z-index: 950;
+pointer-events: none;
+}
+.mobile-top-right-controls > * {
+pointer-events: auto;
+}
+.floating-tickets-pill {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+padding: 9px 14px;
+border-radius: 20px;
+border: 1px solid var(--border-color);
+background: var(--bg-surface);
+color: var(--text-primary);
+font-size: 13.5px;
+font-weight: 700;
+box-shadow: var(--shadow-md);
+cursor: pointer;
+}
+.floating-tickets-pill.has-active {
+background: var(--brand-red);
+color: #fff;
+border-color: var(--brand-red);
+}
+/* Нижняя выезжающая шторка списка */
+.map-sidebar {
+position: fixed;
+left: 0;
+right: 0;
+bottom: 0;
+width: 100%;
+height: 76dvh;
+background: var(--bg-surface);
+border-radius: 24px 24px 0 0;
+box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.16);
+z-index: 1000;
+display: flex;
+flex-direction: column;
+transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+transform: translateY(calc(76dvh - 154px));
+}
+.map-sidebar.expanded {
+transform: translateY(0);
+}
+.mobile-sheet-handle {
+display: flex;
+flex-direction: column;
+padding: 10px 16px 6px;
+cursor: pointer;
+flex-shrink: 0;
+}
+.sheet-pill {
+width: 40px;
+height: 4px;
+border-radius: 2px;
+background: var(--border-color);
+margin: 0 auto 8px;
+}
+.mobile-sheet-title-row {
+display: flex;
+justify-content: space-between;
+align-items: center;
+}
+.mobile-sheet-title {
+font-size: 16px;
+font-weight: 700;
+color: var(--text-primary);
+}
+.top-bar {
+padding: 4px 12px 8px;
+flex-shrink: 0;
+}
+.search-box {
+box-shadow: none;
+background: var(--bg-subtle);
+padding: 9px 12px;
+}
+.filter-chips {
+flex-wrap: nowrap;
+overflow-x: auto;
+padding-bottom: 2px;
+}
+.sidebar-list-header {
+display: none;
+}
+.sidebar-store-list {
+display: flex;
+flex-direction: column;
+flex: 1;
+overflow-y: auto;
+padding-bottom: 16px;
+}
+.sidebar-store-item {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 10px;
+padding: 12px 16px;
+border-bottom: 1px solid var(--border-color);
+cursor: pointer;
+}
+/* Кнопка геолокации поднята над нижней шторкой */
+.map-controls {
+bottom: 170px;
+}
+/* Карточка выбранного магазина поверх шторки */
+.bottom-sheet {
+position: fixed;
+left: 0;
+right: 0;
+bottom: 0;
+width: 100%;
+z-index: 1150;
+border-radius: 24px 24px 0 0;
+padding: 12px 16px 20px;
+max-height: 65dvh;
+overflow-y: auto;
+box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.22);
+}
+.sheet-actions .btn {
+min-width: calc(50% - 4px);
+padding: 10px 8px;
+font-size: 13px;
+}
+/* Нижняя навигация на внутренних вкладках */
+body.subtab-open .app-nav {
+display: flex;
+height: 58px;
+}
+body.subtab-open .tab-view {
+height: calc(100dvh - 58px) !important;
+}
+#allActsTab select.task-textarea {
+width: 100% !important;
+}
 }
