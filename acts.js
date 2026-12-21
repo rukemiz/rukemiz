@@ -84,6 +84,12 @@ export class ActsManager {
     }
   }
 
+  _buildImageUrl(act) {
+    if (act.public_url) return act.public_url;
+    if (act.file_path) return `${this.cloud.baseUrl}/storage/v1/object/public/acts-photos/${act.file_path}`;
+    return '';
+  }
+
   async renderGallery() {
     const grid = document.getElementById('actsGrid');
     grid.innerHTML = `<div class="acts-empty">Загрузка из облака...</div>`;
@@ -104,8 +110,7 @@ export class ActsManager {
       const dateStr = new Date(act.created_at).toLocaleString('ru-RU', {
         day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit'
       });
-
-      const imgUrl = act.public_url || (act.file_path ? `${this.cloud.baseUrl}/storage/v1/object/public/acts-photos/${act.file_path}` : '');
+      const imgUrl = this._buildImageUrl(act);
 
       const card = document.createElement('div');
       card.className = 'act-card';
@@ -139,9 +144,7 @@ export class ActsManager {
         }
       };
       commentInput.onblur = saveNote;
-      commentInput.onkeydown = (e) => {
-        if (e.key === 'Enter') commentInput.blur();
-      };
+      commentInput.onkeydown = (e) => { if (e.key === 'Enter') commentInput.blur(); };
 
       card.querySelector('.act-del-btn').onclick = async (e) => {
         e.stopPropagation();
@@ -210,12 +213,10 @@ export class ActsManager {
         day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit'
       });
 
-      const imgUrl = act.public_url || (act.file_path ? `${this.cloud.baseUrl}/storage/v1/object/public/acts-photos/${act.file_path}` : '');
-
+      const imgUrl = this._buildImageUrl(act);
       const storeLabel = isUnassigned
         ? 'Без привязки к магазину'
         : `${store ? store.storeTypeV2 : 'Магазин'} #${act.store_code}`;
-
       const addrLabel = isUnassigned
         ? 'Общий архив'
         : (store?.fullAddress || 'Адрес не найден');
@@ -267,9 +268,8 @@ export class ActsManager {
       };
       commentInput.onblur = saveNote;
       commentInput.onkeydown = (e) => { if (e.key === 'Enter') commentInput.blur(); };
-
       card.querySelector('.act-del-btn').onclick = async (e) => {
-        e.stopPropagation();
+e.stopPropagation();
 if (!confirm('Удалить фото акта со всех устройств?')) return;
 await this.cloud.deleteCloudAct(act);
 await this.renderAllActsGallery(true);
