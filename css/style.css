@@ -1043,3 +1043,11 @@ height: calc(100dvh - 58px) !important;
 width: 100% !important;
 }
 }
+/* Отображение общей галереи актов во вкладке «Акты» */
+#allActsGrid.acts-grid {
+  display: grid !important;
+  flex: none !important;
+  height: auto !important;
+  min-height: 200px;
+  overflow: visible !important;
+}
