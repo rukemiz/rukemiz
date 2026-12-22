@@ -664,44 +664,45 @@ box-shadow: var(--shadow-sm);
 border-left: 4px solid var(--brand-red);
 }
 /* Светлая тема — мятно-изумрудное выделение выполненных заявок */
+/* Светлая тема — мятно-изумрудное выделение выполненных заявок */
 .task-card.done {
-  background: #f1f8e9;
-  border: 1px solid #a5d6a7;
-  border-left: 5px solid #2e7d32;
-  opacity: 1;
+  background: #f1f8e9 !important;
+  border: 1px solid #a5d6a7 !important;
+  border-left: 5px solid #2e7d32 !important;
+  opacity: 1 !important;
 }
 
 .task-card.done .badge {
-  background: #2e7d32;
-  color: #ffffff;
+  background: #2e7d32 !important;
+  color: #ffffff !important;
 }
 
 .task-card.done .task-addr {
-  color: #1b5e20;
+  color: #1b5e20 !important;
 }
 
 .task-card.done .task-problem-box {
-  background: #e8f5e9;
-  border: 1px solid #81c784;
-  color: #1b5e20;
+  background: #e8f5e9 !important;
+  border: 1px solid #81c784 !important;
+  color: #1b5e20 !important;
   font-weight: 500;
 }
 
-/* Тёмная тема — глубокий изумрудный контраст */
+/* Тёмная тема — сочный изумрудный контраст */
 body.dark-theme .task-card.done {
-  background: rgba(46, 125, 50, 0.16);
-  border-color: rgba(102, 187, 106, 0.45);
-  border-left: 5px solid #43a047;
+  background: rgba(46, 125, 50, 0.25) !important;
+  border-color: rgba(102, 187, 106, 0.6) !important;
+  border-left: 5px solid #43a047 !important;
 }
 
 body.dark-theme .task-card.done .task-addr {
-  color: #a5d6a7;
+  color: #a5d6a7 !important;
 }
 
 body.dark-theme .task-card.done .task-problem-box {
-  background: rgba(46, 125, 50, 0.28);
-  border-color: rgba(129, 199, 132, 0.45);
-  color: #e8f5e9;
+  background: rgba(46, 125, 50, 0.35) !important;
+  border-color: rgba(129, 199, 132, 0.55) !important;
+  color: #e8f5e9 !important;
 }
 
 .task-header {
