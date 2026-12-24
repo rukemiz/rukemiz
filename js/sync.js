@@ -1,7 +1,7 @@
 
 
 const API_BASE = 'https://d5db5r6mi1odu1ldbmk4.pzzsjmlr.apigw.yandexcloud.net';
-const SUPABASE_DIRECT = 'https://' + 'qwayvemxkvpuhgajzwlz.supabase.co';
+const SUPABASE_DIRECT = 'https://qwayvemxkvpuhgajzwlz.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_GTbTUIPp490Dv6X42F5B9w_UWC2Sf-H';
 
 export class CloudSync {

@@ -209,7 +209,8 @@ export class TasksManager {
     const timer = setTimeout(() => controller.abort(), 20000);
     try {
       const imageBase64 = await this.compressImageForOCR(file);
-      const res = await fetch('https://supabase.co', {
+     const SUPABASE_DIRECT = 'https://qwayvemxkvpuhgajzwlz.supabase.co';
+      const res = await fetch(ocrUrl, {
         method: 'POST',
         signal: controller.signal,
         headers: {
