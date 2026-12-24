@@ -27,12 +27,10 @@ const actsManager = new ActsManager(
     }
   },
   (store) => {
-    document.querySelector('.nav-item[data-target="mapTab"]').click();
-    mapController.focusOnStore(store);
-    const coLocated = mapController.findCoLocatedStores(store);
-    openStoreSheet(store, coLocated);
+    jumpToStoreOnMap(store);
   }
 );
+
 
 function applySavedTheme() {
   const isDark = localStorage.getItem('magnit_dark_theme') === '1';
@@ -65,6 +63,16 @@ async function updateTasksNavBadge() {
   if (mobilePill) mobilePill.classList.toggle('has-active', activeCount > 0);
 }
 
+function jumpToStoreOnMap(store) {
+  document.querySelector('.nav-item[data-target="mapTab"]')?.click();
+  setTimeout(() => {
+    mapController.map?.container.fitToViewport();
+    mapController.focusOnStore(store);
+    const coLocated = mapController.findCoLocatedStores(store);
+    openStoreSheet(store, coLocated);
+  }, 120);
+}
+
 async function bootstrap() {
   applySavedTheme();
   bindEvents();
@@ -75,11 +83,9 @@ async function bootstrap() {
   searchEngine = new SmartSearch(allStores);
 
   tasksManager = new TasksManager(cloud, allStores, searchEngine, (store) => {
-    document.querySelector('.nav-item[data-target="mapTab"]').click();
-    mapController.focusOnStore(store);
-    const coLocated = mapController.findCoLocatedStores(store);
-    openStoreSheet(store, coLocated);
+    jumpToStoreOnMap(store);
   });
+
 
   updateCounters();
   renderSidebarStoreList();

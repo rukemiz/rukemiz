@@ -885,12 +885,18 @@ right: 20px;
 bottom: 24px;
 }
 .bottom-sheet {
-position: relative;
-width: 100%;
-border-top: 2px solid var(--brand-red);
-box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
-flex-shrink: 0;
+  position: fixed;
+  left: 420px;
+  bottom: 24px;
+  width: 420px;
+  max-width: calc(100vw - 440px);
+  z-index: 1050;
+  border-radius: 18px;
+  border: 1px solid var(--border-color);
+  border-top: 3px solid var(--brand-red);
+  box-shadow: var(--shadow-md);
 }
+
 .sheet-handle {
 display: none;
 }
