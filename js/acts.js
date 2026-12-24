@@ -11,7 +11,7 @@ export class ActsManager {
   setStores(stores) {
     this.storesMap = new Map(stores.map(s => [s.storeCode, s]));
   }
-    _escapeHtml(str) {
+     _escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -19,6 +19,7 @@ export class ActsManager {
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
   }
+
 
 
   compressImage(file, maxSide = 1600, quality = 0.8) {
@@ -240,9 +241,10 @@ export class ActsManager {
           <div class="act-store-addr" title="${addrLabel}">${addrLabel}</div>
         </div>
         <img src="${imgUrl}" alt="Акт" loading="lazy">
-        <div class="act-comment-box">
-          <input type="text" class="act-comment-input" placeholder="Комментарий..." value="      ${this._escapeHtml(act.comment)}">
+                <div class="act-comment-box">
+          <input type="text" class="act-comment-input" placeholder="Комментарий..." value="${this._escapeHtml(act.comment)}">
         </div>
+
         <div class="act-card-footer">
           <span>${dateStr}</span>
           <div style="display: flex; gap: 4px; align-items: center;">

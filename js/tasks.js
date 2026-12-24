@@ -192,7 +192,7 @@ export class TasksManager {
     });
   }
 
-   _escapeHtml(str) {
+     _escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -209,7 +209,7 @@ export class TasksManager {
     const timer = setTimeout(() => controller.abort(), 20000);
     try {
       const imageBase64 = await this.compressImageForOCR(file);
-      const res = await fetch(`${this.cloud.baseUrl}/functions/v1/yandex-ocr`, {
+      const res = await fetch('https://supabase.co', {
         method: 'POST',
         signal: controller.signal,
         headers: {
@@ -230,6 +230,7 @@ export class TasksManager {
       statusEl.classList.add('hidden');
     }
   }
+
 
   async createFromText(rawText) {
     if (!rawText.trim()) return;

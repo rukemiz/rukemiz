@@ -6,33 +6,10 @@ const SUPABASE_KEY = 'sb_publishable_GTbTUIPp490Dv6X42F5B9w_UWC2Sf-H';
 
 export class CloudSync {
   constructor() {
-    
     this.baseUrl = API_BASE.includes('ВАШ_ДОМЕН') ? SUPABASE_DIRECT : API_BASE;
     this.apiKey = SUPABASE_KEY;
-
-    this.supabase = {
-      functions: {
-        invoke: async (fnName, { body }) => {
-          try {
-            const res = await fetch(`${SUPABASE_DIRECT}/functions/v1/${fnName}`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'apikey': SUPABASE_KEY,
-                'Authorization': `Bearer ${SUPABASE_KEY}`
-              },
-              body: JSON.stringify(body)
-            });
-            const data = await res.json();
-            if (!res.ok) return { data: null, error: { message: data?.error || `HTTP ${res.status}` } };
-            return { data, error: null };
-          } catch (err) {
-            return { data: null, error: { message: String(err) } };
-          }
-        }
-      }
-    };
   }
+
 
    async _rest(path, options = {}, retries = 2) {
     const normalizedPath = path.startsWith('/rest/v1/')
@@ -107,6 +84,17 @@ export class CloudSync {
       }
     }
     return localStores;
+  }
+  async resetAllVisits() {
+    await this._rest('/rest/v1/stores_state?visited=eq.true', {
+      method: 'PATCH',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify({
+        visited: false,
+        visited_at: null,
+        updated_at: new Date().toISOString()
+      })
+    });
   }
 
   // --- ФОТО АКТОВ ---

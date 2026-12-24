@@ -664,7 +664,6 @@ box-shadow: var(--shadow-sm);
 border-left: 4px solid var(--brand-red);
 }
 /* Светлая тема — мятно-изумрудное выделение выполненных заявок */
-/* Светлая тема — мятно-изумрудное выделение выполненных заявок */
 .task-card.done {
   background: #f1f8e9 !important;
   border: 1px solid #a5d6a7 !important;
@@ -921,10 +920,10 @@ gap: 14px;
 МОБИЛЬНАЯ ВЕРСИЯ (<= 1024px)
 ========================================================= */
 @media (max-width: 1024px) {
-body, html {
-height: 100dvh;
-overflow: hidden;
-}
+  body, html {
+    height: 100dvh;
+    overflow: hidden;
+  }
   .mobile-sheet-handle {
     display: flex;
     flex-direction: column;
@@ -933,168 +932,160 @@ overflow: hidden;
     flex-shrink: 0;
     touch-action: none;
   }
-
-.app-nav {
-display: none;
-}
-.tab-view {
-margin-top: 0 !important;
-height: 100dvh !important;
-}
-#mapTab.active {
-display: block;
-position: relative;
-height: 100dvh;
-}
-#map, .map-container {
-width: 100%;
-height: 100%;
-display: block;
-}
-.mobile-top-right-controls {
-display: flex;
-flex-direction: column;
-align-items: flex-end;
-gap: 10px;
-position: fixed;
-top: 14px;
-right: 12px;
-z-index: 950;
-pointer-events: none;
-}
-.mobile-top-right-controls > * {
-pointer-events: auto;
-}
-.floating-tickets-pill {
-display: inline-flex;
-align-items: center;
-gap: 6px;
-padding: 9px 14px;
-border-radius: 20px;
-border: 1px solid var(--border-color);
-background: var(--bg-surface);
-color: var(--text-primary);
-font-size: 13.5px;
-font-weight: 700;
-box-shadow: var(--shadow-md);
-cursor: pointer;
-}
-.floating-tickets-pill.has-active {
-background: var(--brand-red);
-color: #fff;
-border-color: var(--brand-red);
-}
-/* Нижняя выезжающая шторка списка */
-.map-sidebar {
-position: fixed;
-left: 0;
-right: 0;
-bottom: 0;
-width: 100%;
-height: 76dvh;
-background: var(--bg-surface);
-border-radius: 24px 24px 0 0;
-box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.16);
-z-index: 1000;
-display: flex;
-flex-direction: column;
-transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-transform: translateY(calc(76dvh - 154px));
-}
-.map-sidebar.expanded {
-transform: translateY(0);
-}
-.mobile-sheet-handle {
-display: flex;
-flex-direction: column;
-padding: 10px 16px 6px;
-cursor: pointer;
-flex-shrink: 0;
-}
-.sheet-pill {
-width: 40px;
-height: 4px;
-border-radius: 2px;
-background: var(--border-color);
-margin: 0 auto 8px;
-}
-.mobile-sheet-title-row {
-display: flex;
-justify-content: space-between;
-align-items: center;
-}
-.mobile-sheet-title {
-font-size: 16px;
-font-weight: 700;
-color: var(--text-primary);
-}
-.top-bar {
-padding: 4px 12px 8px;
-flex-shrink: 0;
-}
-.search-box {
-box-shadow: none;
-background: var(--bg-subtle);
-padding: 9px 12px;
-}
-.filter-chips {
-flex-wrap: nowrap;
-overflow-x: auto;
-padding-bottom: 2px;
-}
-.sidebar-list-header {
-display: none;
-}
-.sidebar-store-list {
-display: flex;
-flex-direction: column;
-flex: 1;
-overflow-y: auto;
-padding-bottom: 16px;
-}
-.sidebar-store-item {
-display: flex;
-justify-content: space-between;
-align-items: center;
-gap: 10px;
-padding: 12px 16px;
-border-bottom: 1px solid var(--border-color);
-cursor: pointer;
-}
-/* Кнопка геолокации поднята над нижней шторкой */
-.map-controls {
-bottom: 170px;
-}
-/* Карточка выбранного магазина поверх шторки */
-.bottom-sheet {
-position: fixed;
-left: 0;
-right: 0;
-bottom: 0;
-width: 100%;
-z-index: 1150;
-border-radius: 24px 24px 0 0;
-padding: 12px 16px 20px;
-max-height: 65dvh;
-overflow-y: auto;
-box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.22);
-}
-.sheet-actions .btn {
-min-width: calc(50% - 4px);
-padding: 10px 8px;
-font-size: 13px;
-}
-/* Нижняя навигация на внутренних вкладках */
-body.subtab-open .app-nav {
-display: flex;
-height: 58px;
-}
-body.subtab-open .tab-view {
-height: calc(100dvh - 58px) !important;
-}
-#allActsTab select.task-textarea {
-width: 100% !important;
-}
+  .app-nav {
+    display: none;
+  }
+  .tab-view {
+    margin-top: 0 !important;
+    height: 100dvh !important;
+  }
+  #mapTab.active {
+    display: block;
+    position: relative;
+    height: 100dvh;
+  }
+  #map, .map-container {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .mobile-top-right-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    position: fixed;
+    top: 14px;
+    right: 12px;
+    z-index: 950;
+    pointer-events: none;
+  }
+  .mobile-top-right-controls > * {
+    pointer-events: auto;
+  }
+  .floating-tickets-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 13.5px;
+    font-weight: 700;
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+  }
+  .floating-tickets-pill.has-active {
+    background: var(--brand-red);
+    color: #fff;
+    border-color: var(--brand-red);
+  }
+  /* Нижняя выезжающая шторка списка */
+  .map-sidebar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 76dvh;
+    background: var(--bg-surface);
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.16);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translateY(calc(76dvh - 154px));
+  }
+  .map-sidebar.expanded {
+    transform: translateY(0);
+  }
+  .sheet-pill {
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border-color);
+    margin: 0 auto 8px;
+  }
+  .mobile-sheet-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .mobile-sheet-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .top-bar {
+    padding: 4px 12px 8px;
+    flex-shrink: 0;
+  }
+  .search-box {
+    box-shadow: none;
+    background: var(--bg-subtle);
+    padding: 9px 12px;
+  }
+  .filter-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .sidebar-list-header {
+    display: none;
+  }
+  .sidebar-store-list {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow-y: auto;
+    padding-bottom: 16px;
+  }
+  .sidebar-store-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+  }
+  /* Кнопка геолокации поднята над нижней шторкой */
+  .map-controls {
+    bottom: 170px;
+  }
+  /* Карточка выбранного магазина поверх шторки */
+  .bottom-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    z-index: 1150;
+    border-radius: 24px 24px 0 0;
+    padding: 12px 16px 20px;
+    max-height: 65dvh;
+    overflow-y: auto;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.22);
+  }
+  .sheet-actions .btn {
+    min-width: calc(50% - 4px);
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+  /* Нижняя навигация на внутренних вкладках */
+  body.subtab-open .app-nav {
+    display: flex;
+    height: 58px;
+  }
+  body.subtab-open .tab-view {
+    height: calc(100dvh - 58px) !important;
+  }
+  #allActsTab select.task-textarea {
+    width: 100% !important;
+  }
 }
 /* Отображение общей галереи актов во вкладке «Акты» */
 #allActsGrid.acts-grid {
@@ -1114,3 +1105,4 @@ width: 100% !important;
     transition-duration: 0.01ms !important;
   }
 }
+
