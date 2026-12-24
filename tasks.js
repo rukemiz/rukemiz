@@ -192,7 +192,7 @@ export class TasksManager {
     });
   }
 
-     _escapeHtml(str) {
+      _escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -200,6 +200,7 @@ export class TasksManager {
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
   }
+
 
   async recognizeScreenshot(file) {
     const statusEl = document.getElementById('ocrStatus');
@@ -209,7 +210,7 @@ export class TasksManager {
     const timer = setTimeout(() => controller.abort(), 20000);
     try {
       const imageBase64 = await this.compressImageForOCR(file);
-               const ocrUrl = ['https:/qwayvemxkvpuhgajzwlz.supabase.co', 'functions', 'v1', 'yandex-ocr'].join('/');
+               const ocrUrl = ['https://qwayvemxkvpuhgajzwlz.supabase.co', 'functions', 'v1', 'yandex-ocr'].join('/');
 
       const res = await fetch(ocrUrl, {
         method: 'POST',
