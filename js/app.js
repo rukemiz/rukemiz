@@ -409,7 +409,17 @@ function bindEvents() {
     e.target.value = '';
   };
 
-  searchInput.oninput = (e) => renderSearchResults(e.target.value);
+    let searchDebounceTimer = null;
+  searchInput.oninput = (e) => {
+    const val = e.target.value;
+    clearTimeout(searchDebounceTimer);
+    if (!val.trim()) {
+      renderSearchResults('');
+    } else {
+      searchDebounceTimer = setTimeout(() => renderSearchResults(val), 150);
+    }
+  };
+
   searchInput.onfocus = (e) => {
     if (window.innerWidth < 960 && sidebar) sidebar.classList.add('expanded');
     if (e.target.value.trim()) renderSearchResults(e.target.value);
@@ -479,24 +489,32 @@ function bindEvents() {
     };
   });
 
-  const syncCloudBtn = document.getElementById('syncCloudBtn');
+    const syncCloudBtn = document.getElementById('syncCloudBtn');
   if (syncCloudBtn) {
     syncCloudBtn.onclick = async () => {
+      syncCloudBtn.disabled = true;
       syncCloudBtn.textContent = '⏳ Синхронизация...';
-      allStores = await cloud.pullVisits(allStores, db);
-      actsManager.setStores(allStores);
-      searchEngine.setStores(allStores);
-      updateCounters();
-      renderSidebarStoreList();
-      mapController.renderStores(allStores);
-      mapController.applyFilter(currentFilter);
-      await tasksManager.renderTasks();
-      await updateTasksNavBadge();
-      await actsManager.renderAllActsGallery(true);
-      syncCloudBtn.textContent = '☁️ Синхронизировать с телефоном';
-      alert('Все данные (посещения, заявки и акты) синхронизированы!');
+      try {
+        allStores = await cloud.pullVisits(allStores, db);
+        actsManager.setStores(allStores);
+        searchEngine.setStores(allStores);
+        updateCounters();
+        renderSidebarStoreList();
+        mapController.renderStores(allStores);
+        mapController.applyFilter(currentFilter);
+        await tasksManager.renderTasks();
+        await updateTasksNavBadge();
+        await actsManager.renderAllActsGallery(true);
+        alert('Все данные (посещения, заявки и акты) синхронизированы!');
+      } catch (err) {
+        alert('Ошибка синхронизации: ' + (err?.message || 'проверьте интернет'));
+      } finally {
+        syncCloudBtn.disabled = false;
+        syncCloudBtn.textContent = '☁️ Синхронизировать с телефоном';
+      }
     };
   }
+
 
   const openUnassignedBtn = document.getElementById('openUnassignedActsBtn');
   if (openUnassignedBtn) {

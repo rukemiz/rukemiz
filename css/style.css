@@ -663,10 +663,48 @@ padding: 16px;
 box-shadow: var(--shadow-sm);
 border-left: 4px solid var(--brand-red);
 }
+/* Светлая тема — мятно-изумрудное выделение выполненных заявок */
+/* Светлая тема — мятно-изумрудное выделение выполненных заявок */
 .task-card.done {
-border-left-color: var(--brand-green);
-opacity: 0.75;
+  background: #f1f8e9 !important;
+  border: 1px solid #a5d6a7 !important;
+  border-left: 5px solid #2e7d32 !important;
+  opacity: 1 !important;
 }
+
+.task-card.done .badge {
+  background: #2e7d32 !important;
+  color: #ffffff !important;
+}
+
+.task-card.done .task-addr {
+  color: #1b5e20 !important;
+}
+
+.task-card.done .task-problem-box {
+  background: #e8f5e9 !important;
+  border: 1px solid #81c784 !important;
+  color: #1b5e20 !important;
+  font-weight: 500;
+}
+
+/* Тёмная тема — сочный изумрудный контраст */
+body.dark-theme .task-card.done {
+  background: rgba(46, 125, 50, 0.25) !important;
+  border-color: rgba(102, 187, 106, 0.6) !important;
+  border-left: 5px solid #43a047 !important;
+}
+
+body.dark-theme .task-card.done .task-addr {
+  color: #a5d6a7 !important;
+}
+
+body.dark-theme .task-card.done .task-problem-box {
+  background: rgba(46, 125, 50, 0.35) !important;
+  border-color: rgba(129, 199, 132, 0.55) !important;
+  color: #e8f5e9 !important;
+}
+
 .task-header {
 display: flex;
 justify-content: space-between;
@@ -1059,4 +1097,14 @@ width: 100% !important;
   height: auto !important;
   min-height: 200px;
   overflow: visible !important;
+}
+.act-card img {
+  background: var(--bg-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

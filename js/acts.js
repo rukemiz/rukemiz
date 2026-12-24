@@ -11,6 +11,15 @@ export class ActsManager {
   setStores(stores) {
     this.storesMap = new Map(stores.map(s => [s.storeCode, s]));
   }
+    _escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
 
   compressImage(file, maxSide = 1600, quality = 0.8) {
     return new Promise((resolve, reject) => {
@@ -75,6 +84,8 @@ export class ActsManager {
         const compressedBlob = await this.compressImage(file);
         await this.cloud.uploadActPhoto(this.currentStore.storeCode, compressedBlob, initialComment);
       }
+      this.cachedAllActs = [];
+
       if (noteInput) noteInput.value = '';
       await this.renderGallery();
     } catch (err) {
@@ -116,8 +127,8 @@ export class ActsManager {
       card.className = 'act-card';
       card.innerHTML = `
         <img src="${imgUrl}" alt="Акт" loading="lazy">
-        <div class="act-comment-box">
-          <input type="text" class="act-comment-input" placeholder="Комментарий..." value="${(act.comment || '').replace(/"/g, '&quot;')}">
+               <div class="act-comment-box">
+          <input type="text" class="act-comment-input" placeholder="Комментарий..." value="${this._escapeHtml(act.comment)}">
         </div>
         <div class="act-card-footer">
           <span>${dateStr}</span>
@@ -230,7 +241,7 @@ export class ActsManager {
         </div>
         <img src="${imgUrl}" alt="Акт" loading="lazy">
         <div class="act-comment-box">
-          <input type="text" class="act-comment-input" placeholder="Комментарий..." value="${(act.comment || '').replace(/"/g, '&quot;')}">
+          <input type="text" class="act-comment-input" placeholder="Комментарий..." value="      ${this._escapeHtml(act.comment)}">
         </div>
         <div class="act-card-footer">
           <span>${dateStr}</span>

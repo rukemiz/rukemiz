@@ -192,19 +192,41 @@ export class TasksManager {
     });
   }
 
+   _escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   async recognizeScreenshot(file) {
     const statusEl = document.getElementById('ocrStatus');
     statusEl.classList.remove('hidden');
     statusEl.textContent = 'Распознавание через Яндекс Vision OCR...';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
     try {
       const imageBase64 = await this.compressImageForOCR(file);
-      const { data, error } = await this.cloud.supabase.functions.invoke('yandex-ocr', { body: { imageBase64 } });
-      if (error) throw new Error(error.message || 'Ошибка вызова функции yandex-ocr');
+      const res = await fetch(`${this.cloud.baseUrl}/functions/v1/yandex-ocr`, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          apikey: this.cloud.apiKey,
+          Authorization: `Bearer ${this.cloud.apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ imageBase64 })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || `Ошибка вызова функции yandex-ocr (${res.status})`);
       if (data?.error) throw new Error(typeof data.error === 'string' ? data.error : JSON.stringify(data.error));
       const fullText = data?.text || '';
       if (!fullText.trim()) throw new Error('Текст на фото не обнаружен');
       return this.formatRecognizedTicket(fullText);
     } finally {
+      clearTimeout(timer);
       statusEl.classList.add('hidden');
     }
   }
@@ -240,31 +262,32 @@ export class TasksManager {
       card.className = `task-card ${task.is_done ? 'done' : ''}`;
       card.innerHTML = [
         '<div class="task-header">',
-          `<span class="badge" style="background: ${task.is_done ? '#666' : '#E60012'}">${task.ticket_number}</span>`,
-          `<span class="task-code">${store ? `${store.storeTypeV2} #${store.storeCode}` : 'Без привязки'} • ${dateStr}</span>`,
+          `<span class="badge">${this._escapeHtml(task.ticket_number)}</span>`,
+          `<span class="task-code">${store ? `${this._escapeHtml(store.storeTypeV2)} #${this._escapeHtml(store.storeCode)}` : 'Без привязки'} • ${dateStr}</span>`,
         '</div>',
-        `<p class="task-addr">${task.store_address}</p>`,
-        `<div class="task-problem-box">${task.raw_text}</div>`,
+        `<p class="task-addr">${this._escapeHtml(task.store_address)}</p>`,
+        `<div class="task-problem-box">${this._escapeHtml(task.raw_text)}</div>`,
         '<div class="task-actions">',
           store ? `<button class="btn btn-primary btn-sm jump-btn">🗺️ На карту</button>` : '',
-                    `<button class="btn ${task.is_done ? 'btn-secondary' : 'btn-success'} btn-sm done-btn">${task.is_done ? '↩️ В работу' : '✓ Отметить что отработана заявка'}</button>`,
+          `<button class="btn btn-secondary btn-sm done-btn">${task.is_done ? '↩️ Вернуть в работу' : '✓ Завершить'}</button>`,
           `<button class="btn btn-outline btn-sm del-btn" style="flex: none; padding: 8px 12px;">🗑️</button>`,
         '</div>'
       ].join('');
-if (store) {
-card.querySelector('.jump-btn').onclick = () => { if (this.onJumpToStore) this.onJumpToStore(store); };
+
+      if (store) {
+        card.querySelector('.jump-btn').onclick = () => { if (this.onJumpToStore) this.onJumpToStore(store); };
+      }
+      card.querySelector('.done-btn').onclick = async () => {
+        await this.cloud.updateCloudTask(task.id, !task.is_done);
+        await this.renderTasks();
+      };
+      card.querySelector('.del-btn').onclick = async () => {
+        if (!confirm('Удалить заявку на телефоне и на ПК?')) return;
+        await this.cloud.deleteCloudTask(task.id);
+        await this.renderTasks();
+      };
+      list.appendChild(card);
+    });
+  }
 }
-card.querySelector('.done-btn').onclick = async () => {
-await this.cloud.updateCloudTask(task.id, !task.is_done);
-await this.renderTasks();
-};
-card.querySelector('.del-btn').onclick = async () => {
-if (!confirm('Удалить заявку на телефоне и на ПК?')) return;
-await this.cloud.deleteCloudTask(task.id);
-await this.renderTasks();
-};
-list.appendChild(card);
-});
-}
-}
-    
+      

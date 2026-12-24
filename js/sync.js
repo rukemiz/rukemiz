@@ -32,42 +32,59 @@ export class CloudSync {
     };
   }
 
-  async _rest(path, options = {}) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
-    try {
-      const res = await fetch(`${this.baseUrl}${path}`, {
-        ...options,
-        signal: controller.signal,
-        headers: {
-          'apikey': SUPABASE_KEY,
-          'Authorization': `Bearer ${SUPABASE_KEY}`,
-          'Content-Type': 'application/json',
-          ...(options.headers || {})
+ async _rest(path, options = {}, retries = 2) {
+    let lastError = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const res = await fetch(`${this.baseUrl}/rest/v1/${path}`, {
+          ...options,
+          signal: controller.signal,
+          headers: {
+            apikey: this.apiKey,
+            Authorization: `Bearer ${this.apiKey}`,
+            'Content-Type': 'application/json',
+            ...(options.headers || {})
+          }
+        });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(`HTTP ${res.status}: ${errText || res.statusText}`);
         }
-      });
-      if (!res.ok) return null;
-      const text = await res.text();
-      return text ? JSON.parse(text) : true;
-    } catch {
-      return null;
-    } finally {
-      clearTimeout(timer);
+        const text = await res.text();
+        return text ? JSON.parse(text) : null;
+      } catch (err) {
+        lastError = err;
+        if (attempt < retries) {
+          await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+        }
+      } finally {
+        clearTimeout(timer);
+      }
     }
+    throw lastError;
   }
 
   // --- ПОСЕЩЕНИЯ ---
   async pushVisit(store) {
-    await this._rest('/rest/v1/stores_state', {
-      method: 'POST',
-      headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({
+    try {
+      const payload = {
         store_code: store.storeCode,
-        visited: store.visited,
-        visited_at: store.visitedAt,
+        visited: !!store.visited,
         updated_at: new Date().toISOString()
-      })
-    });
+      };
+      if (store.visited && store.visitedAt) {
+        payload.visited_at = store.visitedAt;
+      }
+      await this._rest('stores_state', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {
+      console.warn('Ошибка отправки посещения в облако:', e);
+    }
   }
 
   async pullVisits(localStores, db) {

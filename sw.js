@@ -1,4 +1,4 @@
-const CACHE_NAME = 'magnit-kuzbass-v54';
+const CACHE_NAME = 'magnit-kuzbass-v63';
 const ASSETS = [
   './',
   './index.html',
@@ -6,65 +6,58 @@ const ASSETS = [
   './css/style.css',
   './js/app.js',
   './js/db.js',
+  './js/sync.js',
   './js/map.js',
   './js/search.js',
   './js/acts.js',
   './js/tasks.js',
-  './js/sync.js'
+  './data/stores_merged.json'
 ];
 
-self.addEventListener('install', (e) => {
-  self.skipWaiting();
-  e.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
-      Promise.allSettled(ASSETS.map(url => cache.add(url)))
+const BYPASS_CACHE_HOSTS = [
+  'apigw.yandexcloud.net',
+  'supabase.co',
+  'ocr.api.cloud.yandex.net',
+  'api-maps.yandex.ru'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(ASSETS.map((url) => cache.add(url)))
     )
   );
+  self.skipWaiting();
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
   );
+  self.clients.claim();
 });
 
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) {
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (BYPASS_CACHE_HOSTS.some((h) => url.hostname.includes(h)) || url.pathname.includes('/rest/v1/')) {
+    event.respondWith(fetch(req));
     return;
   }
 
-  if (e.request.url.endsWith('favicon.ico') || e.request.url.includes('/ws')) {
-    return;
-  }
-
-  // Для справочников /data/ — сначала кэш, если нет — скачиваем и сохраняем
-  if (e.request.url.includes('/data/')) {
-    e.respondWith(
-      caches.match(e.request).then(cached => {
-        if (cached) return cached;
-        return fetch(e.request).then(res => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then(c => c.put(e.request, clone));
-          }
-          return res;
-        });
-      })
-    );
-    return;
-  }
-
-  e.respondWith(
-    fetch(e.request)
-      .then(networkRes => {
-        if (networkRes && networkRes.status === 200) {
-          const resClone = networkRes.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(e.request, resClone));
+  event.respondWith(
+    fetch(req)
+      .then((networkResp) => {
+        if (networkResp && networkResp.ok && url.origin === self.location.origin) {
+          const clone = networkResp.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
         }
-        return networkRes;
+        return networkResp;
       })
-      .catch(() => caches.match(e.request).then(r => r || new Response('', { status: 404 })))
+      .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
   );
 });
