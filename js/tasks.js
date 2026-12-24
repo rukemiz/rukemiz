@@ -192,14 +192,13 @@ export class TasksManager {
     });
   }
 
-     _escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+       _escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = String(str || '');
+    return div.innerHTML;
   }
+
+
 
   async recognizeScreenshot(file) {
     const statusEl = document.getElementById('ocrStatus');
@@ -209,7 +208,8 @@ export class TasksManager {
     const timer = setTimeout(() => controller.abort(), 20000);
     try {
       const imageBase64 = await this.compressImageForOCR(file);
-     const SUPABASE_DIRECT = 'https://qwayvemxkvpuhgajzwlz.supabase.co';
+               const ocrUrl = ['https://qwayvemxkvpuhgajzwlz.supabase.co', 'functions', 'v1', 'yandex-ocr'].join('/');
+
       const res = await fetch(ocrUrl, {
         method: 'POST',
         signal: controller.signal,
