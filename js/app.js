@@ -3,7 +3,8 @@ import { MagnitMap } from './map.js';
 import { SmartSearch } from './search.js';
 import { ActsManager } from './acts.js';
 import { TasksManager } from './tasks.js';
-import { CloudSync } from './sync.js';
+import { CloudSync } from './sync.js?v=4';
+
 
 const db = new StoreDB();
 const cloud = new CloudSync();

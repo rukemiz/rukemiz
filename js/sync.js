@@ -6,8 +6,10 @@ const SUPABASE_KEY = 'sb_publishable_GTbTUIPp490Dv6X42F5B9w_UWC2Sf-H';
 
 export class CloudSync {
   constructor() {
+    
     this.baseUrl = API_BASE.includes('ВАШ_ДОМЕН') ? SUPABASE_DIRECT : API_BASE;
-    // Совместимость для вызова функции yandex-ocr (идёт напрямую в Supabase Edge Functions)
+    this.apiKey = SUPABASE_KEY;
+
     this.supabase = {
       functions: {
         invoke: async (fnName, { body }) => {
@@ -32,18 +34,21 @@ export class CloudSync {
     };
   }
 
- async _rest(path, options = {}, retries = 2) {
+   async _rest(path, options = {}, retries = 2) {
+    const normalizedPath = path.startsWith('/rest/v1/')
+      ? path
+      : `/rest/v1/${path.replace(/^\/+/, '')}`;
     let lastError = null;
     for (let attempt = 0; attempt <= retries; attempt++) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 12000);
       try {
-        const res = await fetch(`${this.baseUrl}/rest/v1/${path}`, {
+        const res = await fetch(`${this.baseUrl}${normalizedPath}`, {
           ...options,
           signal: controller.signal,
           headers: {
-            apikey: this.apiKey,
-            Authorization: `Bearer ${this.apiKey}`,
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
             'Content-Type': 'application/json',
             ...(options.headers || {})
           }
@@ -65,6 +70,7 @@ export class CloudSync {
     }
     throw lastError;
   }
+
 
   // --- ПОСЕЩЕНИЯ ---
   async pushVisit(store) {
