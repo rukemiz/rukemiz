@@ -1,4 +1,4 @@
-const CACHE_NAME = 'magnit-kuzbass-v74';
+const CACHE_NAME = 'magnit-kuzbass-v78';
 const ASSETS = [
   './',
   './index.html',
@@ -44,10 +44,16 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  if (BYPASS_CACHE_HOSTS.some((h) => url.hostname.includes(h)) || url.pathname.includes('/rest/v1/')) {
-    event.respondWith(fetch(req));
+    if (BYPASS_CACHE_HOSTS.some((h) => url.hostname.includes(h)) || url.pathname.includes('/rest/v1/')) {
+    event.respondWith(
+      fetch(req).catch(() => new Response(JSON.stringify({ error: 'Offline' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' }
+      }))
+    );
     return;
   }
+
 
   event.respondWith(
     fetch(req)

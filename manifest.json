@@ -1,12 +1,47 @@
 {
+  "id": "./",
   "name": "Магнит Кузбасс • Карты",
   "short_name": "Магнит Кузбасс",
-  "start_url": "./index.html",
+  "description": "Сервисная карта магазинов Кузбасса: точки на карте, отметки посещений, заявки и фотоархив актов.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#ffffff",
   "theme_color": "#E60012",
+  "categories": ["business", "productivity", "navigation"],
+  "prefer_related_applications": false,
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }
+     {
+    "src": "./icon-512.png",
+    "sizes": "any",
+    "type": "image/png",
+    "purpose": "any"
+  },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Заявки",
+      "short_name": "Заявки",
+      "description": "Список заявок и распознавание скриншотов",
+      "url": "./?tab=tasks",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Фотоакты",
+      "short_name": "Акты",
+      "description": "Общий фотоархив актов проверок",
+      "url": "./?tab=acts",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }

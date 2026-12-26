@@ -6,21 +6,18 @@ export class ActsManager {
     this.storesMap = new Map();
     this.currentStore = null;
     this.cachedAllActs = [];
+    this._requestId = 0;
   }
 
   setStores(stores) {
     this.storesMap = new Map(stores.map(s => [s.storeCode, s]));
   }
-     _escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+
+  _escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = String(str || '');
+    return div.innerHTML;
   }
-
-
 
   compressImage(file, maxSide = 1600, quality = 0.8) {
     return new Promise((resolve, reject) => {
@@ -59,6 +56,8 @@ export class ActsManager {
 
   async openModal(store) {
     this.currentStore = store;
+    const noteInput = document.getElementById('actInitialNote');
+    if (noteInput) noteInput.value = '';
     document.getElementById('actsModalTitle').textContent = `Акты • #${store.storeCode}`;
     document.getElementById('actsModalSub').textContent = store.fullAddress;
     document.getElementById('actsModal').classList.remove('hidden');
@@ -70,29 +69,34 @@ export class ActsManager {
   }
 
   async handleFilesUpload(fileList) {
-    if (!this.currentStore || !fileList?.length) return;
+    const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+    const storeCode = this.currentStore?.storeCode;
+    if (!storeCode || !files.length) return;
 
     const noteInput = document.getElementById('actInitialNote');
-    const initialComment = noteInput ? noteInput.value.trim() : '';
-
+    const comment = noteInput?.value.trim() || '';
     const statusEl = document.getElementById('actsUploadStatus');
-    statusEl.textContent = 'Сжатие и отправка в облако...';
     statusEl.classList.remove('hidden');
+    const failed = [];
 
-    try {
-      for (const file of fileList) {
-        if (!file.type.startsWith('image/')) continue;
-        const compressedBlob = await this.compressImage(file);
-        await this.cloud.uploadActPhoto(this.currentStore.storeCode, compressedBlob, initialComment);
+    for (const [i, file] of files.entries()) {
+      statusEl.textContent = `Отправка ${i + 1} из ${files.length}...`;
+      try {
+        const blob = await this.compressImage(file);
+        await this.cloud.uploadActPhoto(storeCode, blob, comment);
+      } catch (err) {
+        failed.push(`${file.name}: ${err.message}`);
       }
-      this.cachedAllActs = [];
+    }
 
-      if (noteInput) noteInput.value = '';
+    statusEl.classList.add('hidden');
+    this.cachedAllActs = [];
+    if (!failed.length && noteInput) noteInput.value = '';
+    if (this.currentStore?.storeCode === storeCode) {
       await this.renderGallery();
-    } catch (err) {
-      alert('Ошибка загрузки в облако: ' + err.message);
-    } finally {
-      statusEl.classList.add('hidden');
+    }
+    if (failed.length) {
+      alert(`Не удалось загрузить:\n${failed.join('\n')}`);
     }
   }
 
@@ -104,12 +108,25 @@ export class ActsManager {
 
   async renderGallery() {
     const grid = document.getElementById('actsGrid');
-    grid.innerHTML = `<div class="acts-empty">Загрузка из облака...</div>`;
+    const storeCode = this.currentStore?.storeCode;
+    if (!grid || !storeCode) return;
 
-    const acts = await this.cloud.getCloudActs(this.currentStore.storeCode);
+    grid.innerHTML = `<div class="acts-empty">Загрузка из облака...</div>`;
+    const requestId = ++this._requestId;
+
+    let acts;
+    try {
+      acts = await this.cloud.getCloudActs(storeCode);
+    } catch {
+      if (requestId === this._requestId) {
+        grid.innerHTML = `<div class="acts-empty">Не удалось загрузить фото. Проверьте интернет.</div>`;
+      }
+      return;
+    }
+    if (requestId !== this._requestId) return;
 
     if (this.onCountChange) {
-      this.onCountChange(this.currentStore.storeCode, acts.length);
+      this.onCountChange(storeCode, acts.length);
     }
 
     if (acts.length === 0) {
@@ -127,8 +144,8 @@ export class ActsManager {
       const card = document.createElement('div');
       card.className = 'act-card';
       card.innerHTML = `
-        <img src="${imgUrl}" alt="Акт" loading="lazy">
-               <div class="act-comment-box">
+        <img src="${this._escapeHtml(imgUrl)}" alt="Акт" loading="lazy">
+        <div class="act-comment-box">
           <input type="text" class="act-comment-input" placeholder="Комментарий..." value="${this._escapeHtml(act.comment)}">
         </div>
         <div class="act-card-footer">
@@ -149,6 +166,7 @@ export class ActsManager {
           await this.cloud.updateActComment(act.id, val);
           lastSaved = val;
           act.comment = val;
+          this.cachedAllActs = [];
         } catch (e) {
           alert('Не удалось сохранить комментарий: ' + e.message);
         } finally {
@@ -158,11 +176,19 @@ export class ActsManager {
       commentInput.onblur = saveNote;
       commentInput.onkeydown = (e) => { if (e.key === 'Enter') commentInput.blur(); };
 
-      card.querySelector('.act-del-btn').onclick = async (e) => {
+      const delBtn = card.querySelector('.act-del-btn');
+      delBtn.onclick = async (e) => {
         e.stopPropagation();
         if (!confirm('Удалить фото акта со всех устройств?')) return;
-        await this.cloud.deleteCloudAct(act);
-        await this.renderGallery();
+        delBtn.disabled = true;
+        try {
+          await this.cloud.deleteCloudAct(act);
+          this.cachedAllActs = [];
+          await this.renderGallery();
+        } catch (err) {
+          delBtn.disabled = false;
+          alert('Ошибка удаления: ' + err.message);
+        }
       };
 
       grid.appendChild(card);
@@ -177,7 +203,23 @@ export class ActsManager {
 
     img.src = url;
     downloadBtn.href = url;
-    downloadBtn.download = `Act_${act.store_code}.jpg`;
+    downloadBtn.download = `Act_${act.store_code || 'photo'}.jpg`;
+    downloadBtn.onclick = async (e) => {
+      e.preventDefault();
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = `Act_${act.store_code || 'photo'}.jpg`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      } catch {
+        window.open(url, '_blank');
+      }
+    };
+
     if (captionEl) {
       captionEl.textContent = act.comment || '';
       captionEl.classList.toggle('hidden', !act.comment);
@@ -192,7 +234,12 @@ export class ActsManager {
 
     if (forceFetch) {
       grid.innerHTML = `<div class="acts-empty">Загрузка всех фотоактов из облака...</div>`;
-      this.cachedAllActs = await this.cloud.getAllCloudActs();
+      try {
+        this.cachedAllActs = await this.cloud.getAllCloudActs();
+      } catch {
+        grid.innerHTML = `<div class="acts-empty">Не удалось загрузить фотоархив. Проверьте интернет.</div>`;
+        return;
+      }
     }
 
     const searchVal = (document.getElementById('allActsSearchInput')?.value || '').toLowerCase().trim();
@@ -233,26 +280,25 @@ export class ActsManager {
         ? 'Общий архив'
         : (store?.fullAddress || 'Адрес не найден');
 
-      const card = document.createElement('div');
+            const card = document.createElement('div');
       card.className = 'act-card';
-      card.innerHTML = `
-        <div class="act-store-header">
-          <div class="act-store-badge">${storeLabel}</div>
-          <div class="act-store-addr" title="${addrLabel}">${addrLabel}</div>
-        </div>
-        <img src="${imgUrl}" alt="Акт" loading="lazy">
-                <div class="act-comment-box">
-          <input type="text" class="act-comment-input" placeholder="Комментарий..." value="${this._escapeHtml(act.comment)}">
-        </div>
-
-        <div class="act-card-footer">
-          <span>${dateStr}</span>
-          <div style="display: flex; gap: 4px; align-items: center;">
-            ${store ? `<button class="act-jump-btn" title="Показать на карте">🗺️</button>` : ''}
-            <button class="act-del-btn" title="Удалить">🗑️</button>
-          </div>
-        </div>
-      `;
+      card.innerHTML = [
+        '<div class="act-store-header">',
+          `<div class="act-store-badge">${this._escapeHtml(storeLabel)}</div>`,
+          `<div class="act-store-addr" title="${this._escapeHtml(addrLabel)}">${this._escapeHtml(addrLabel)}</div>`,
+        '</div>',
+        `<img src="${this._escapeHtml(imgUrl)}" alt="Акт" loading="lazy">`,
+        '<div class="act-comment-box">',
+          `<input type="text" class="act-comment-input" placeholder="Комментарий..." value="${this._escapeHtml(act.comment)}">`,
+        '</div>',
+        '<div class="act-card-footer">',
+          `<span>${dateStr}</span>`,
+          '<div style="display: flex; gap: 4px; align-items: center;">',
+            store ? '<button class="act-jump-btn" title="Показать на карте">🗺️</button>' : '',
+            '<button class="act-del-btn" title="Удалить">🗑️</button>',
+          '</div>',
+        '</div>'
+      ].join('');
 
       card.querySelector('img').onclick = () => this.openFullscreen(imgUrl, act);
 
@@ -281,13 +327,21 @@ export class ActsManager {
       };
       commentInput.onblur = saveNote;
       commentInput.onkeydown = (e) => { if (e.key === 'Enter') commentInput.blur(); };
-      card.querySelector('.act-del-btn').onclick = async (e) => {
-e.stopPropagation();
-if (!confirm('Удалить фото акта со всех устройств?')) return;
-await this.cloud.deleteCloudAct(act);
-await this.renderAllActsGallery(true);
-};
-grid.appendChild(card);
-});
-}
+
+      const delBtn = card.querySelector('.act-del-btn');
+      delBtn.onclick = async (e) => {
+        e.stopPropagation();
+        if (!confirm('Удалить фото акта со всех устройств?')) return;
+        delBtn.disabled = true;
+        try {
+          await this.cloud.deleteCloudAct(act);
+          await this.renderAllActsGallery(true);
+        } catch (err) {
+          delBtn.disabled = false;
+          alert('Ошибка удаления: ' + err.message);
+        }
+      };
+      grid.appendChild(card);
+    });
+  }
 }

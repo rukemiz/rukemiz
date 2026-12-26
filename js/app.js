@@ -90,7 +90,9 @@ async function bootstrap() {
   updateCounters();
   renderSidebarStoreList();
 
-  const mapPromise = mapController.init(allStores);
+ registerServiceWorker();
+const mapPromise = mapController.init(allStores).catch((e) => console.warn(e));
+
 
   cloud.pullVisits(allStores, db).then(async (updated) => {
     allStores = updated;
@@ -135,14 +137,17 @@ function renderSidebarStoreList() {
   if (!listEl) return;
 
   const query = (document.getElementById('searchInput')?.value || '').trim();
-  let list = query ? searchEngine.search(query, 150) : allStores.filter(s => s.isActive);
-
-  list = list.filter(s => {
+    const matchesFilter = s => {
     if (currentFilter === 'ALL') return true;
     if (currentFilter === 'VISITED') return s.visited;
     if (currentFilter === 'UNVISITED') return !s.visited;
     return s.storeTypeV2 === currentFilter;
-  });
+  };
+
+  const list = query
+    ? searchEngine.search(query, Infinity, matchesFilter)
+    : allStores.filter(s => s.isActive && matchesFilter(s));
+
 
   if (countEl) countEl.textContent = list.length;
   if (mobileSheetCount) mobileSheetCount.textContent = list.length;
@@ -455,7 +460,7 @@ function bindEvents() {
     searchEngine.setStores(allStores);
     updateCounters();
     renderSidebarStoreList();
-    mapController.renderStores(allStores);
+    mapController.updateStore(selectedStore);
     mapController.applyFilter(currentFilter);
     const coLocated = mapController.findCoLocatedStores(selectedStore);
     openStoreSheet(selectedStore, coLocated);

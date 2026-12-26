@@ -1,57 +1,62 @@
+const TYPE_ALIASES = {
+  MM: 'мм у дома',
+  MC: 'мк косметик',
+  DG: 'мд моя цена дискаунтер',
+  GM: 'гм гипермаркет',
+  ME: 'мэ экстра'
+};
+const STOP_WORDS = new Set(['ул', 'улица', 'г', 'город', 'д', 'дом']);
+
 export class SmartSearch {
   constructor(stores) {
     this.setStores(stores);
   }
 
   setStores(stores) {
-    this.stores = stores.map(store => ({
-      ...store,
-      _searchIndex: this.normalize(`${store.storeCode} ${store.storeTypeV2} ${store.fullAddress}`)
-    }));
+    this.entries = (stores || []).map(store => {
+      const code = this.normalize(store.storeCode);
+      const index = this.normalize(
+        [code, store.storeTypeV2, TYPE_ALIASES[store.storeTypeV2], store.fullAddress]
+          .filter(Boolean)
+          .join(' ')
+      );
+      return { store, code, index, words: new Set(index.split(' ')) };
+    });
   }
 
   normalize(str) {
     return String(str || '')
       .toLowerCase()
       .replace(/ё/g, 'е')
-      .replace(/[,."«»()]/g, ' ')
+      .replace(/[,."«»()#№;:]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
   }
 
-  search(query, limit = 25) {
+  search(query, limit = 25, predicate = () => true) {
     const cleanQuery = this.normalize(query);
     if (!cleanQuery) return [];
 
-    const tokens = cleanQuery.split(' ').filter(Boolean);
-
+    const all = cleanQuery.split(' ');
+    const meaningful = all.filter(t => !STOP_WORDS.has(t));
+    const tokens = meaningful.length ? meaningful : all;
     const scored = [];
 
-    for (const store of this.stores) {
-      const idx = store._searchIndex;
-      // Все слова/токены из запроса должны встретиться в индексе
-      const allMatch = tokens.every(token => idx.includes(token));
-      if (!allMatch) continue;
+    for (const { store, code, index, words } of this.entries) {
+      if (!store.isActive || !predicate(store)) continue;
+      if (!tokens.every(t => index.includes(t))) continue;
 
-      let score = 0;
-
-      // Приоритет 1: точное совпадение кода магазина или начало кода
-      if (store.storeCode === cleanQuery) score += 100;
-      else if (store.storeCode.startsWith(cleanQuery)) score += 60;
-
-      // Приоритет 2: точное совпадение токена как отдельного слова/номера дома (например, "7" или "28/3")
-      const words = idx.split(' ');
-      for (const token of tokens) {
-        if (words.includes(token)) score += 20;
-      }
-
-      // Непосещённые магазины поднимаем чуть выше при равном совпадении
-      if (!store.visited) score += 2;
+      let score = store.visited ? 0 : 2;
+      if (code === cleanQuery) score += 100;
+      else if (cleanQuery.length >= 3 && code.startsWith(cleanQuery)) score += 60;
+      score += tokens.filter(t => words.has(t)).length * 20;
 
       scored.push({ store, score });
     }
 
-    scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, limit).map(item => item.store);
+    return scored
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map(item => item.store);
   }
 }

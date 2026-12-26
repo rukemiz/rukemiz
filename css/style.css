@@ -1,11 +1,12 @@
 :root {
+  color-scheme: light;
   --bg-app: #f3f4f6;
   --bg-surface: #ffffff;
   --bg-subtle: #f8f9fa;
   --bg-chip: #ffffff;
   --text-primary: #18181b;
   --text-secondary: #52525b;
-  --text-muted: #71717a;
+  --text-muted: #5f5f6a;
   --border-color: #e4e4e7;
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
@@ -14,6 +15,7 @@
 }
 
 body.dark-theme {
+  color-scheme: dark;
   --bg-app: #121214;
   --bg-surface: #1e1e22;
   --bg-subtle: #27272c;
@@ -30,8 +32,10 @@ body.dark-theme {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
 }
+
 
 body, html {
   width: 100%;
@@ -916,7 +920,7 @@ grid-template-columns: repeat(3, 1fr);
 gap: 14px;
 }
 }
-/* =========================================================
+/* =========================================================я
 МОБИЛЬНАЯ ВЕРСИЯ (<= 1024px)
 ========================================================= */
 @media (max-width: 1024px) {
@@ -1103,6 +1107,42 @@ gap: 14px;
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+.search-box:focus-within {
+  border-color: var(--brand-red);
+  box-shadow: 0 0 0 3px rgba(230, 0, 18, 0.15);
+}
+
+.type-pill.DG, .badge.DG {
+  background: #C25E00;
+}
+
+.btn:disabled,
+.chip:disabled,
+.fab-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.sidebar-store-list,
+.acts-grid,
+.modal-sheet,
+.bottom-sheet,
+.search-dropdown {
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 1024px) {
+  .search-box input,
+  .task-textarea,
+  .act-comment-input,
+  select.task-textarea {
+    font-size: 16px;
+  }
+  .modal-sheet {
+    height: 85dvh;
   }
 }
 

@@ -1,22 +1,22 @@
-
-
 const API_BASE = 'https://d5db5r6mi1odu1ldbmk4.pzzsjmlr.apigw.yandexcloud.net';
 const SUPABASE_DIRECT = 'https://qwayvemxkvpuhgajzwlz.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_GTbTUIPp490Dv6X42F5B9w_UWC2Sf-H';
 
 export class CloudSync {
   constructor() {
-    this.baseUrl = API_BASE.includes('ВАШ_ДОМЕН') ? SUPABASE_DIRECT : API_BASE;
+    this.baseUrl = API_BASE;
     this.apiKey = SUPABASE_KEY;
   }
 
-
-   async _rest(path, options = {}, retries = 2) {
+  async _rest(path, options = {}, retries = 2) {
     const normalizedPath = path.startsWith('/rest/v1/')
       ? path
       : `/rest/v1/${path.replace(/^\/+/, '')}`;
+    const method = (options.method || 'GET').toUpperCase();
+    const maxAttempts = method === 'POST' ? 1 : retries + 1;
+
     let lastError = null;
-    for (let attempt = 0; attempt <= retries; attempt++) {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 12000);
       try {
@@ -32,13 +32,18 @@ export class CloudSync {
         });
         if (!res.ok) {
           const errText = await res.text().catch(() => '');
-          throw new Error(`HTTP ${res.status}: ${errText || res.statusText}`);
+          const err = new Error(`HTTP ${res.status}: ${errText || res.statusText}`);
+          err.status = res.status;
+          throw err;
         }
         const text = await res.text();
         return text ? JSON.parse(text) : null;
       } catch (err) {
         lastError = err;
-        if (attempt < retries) {
+        if (err.status && err.status >= 400 && err.status < 500 && err.status !== 429) {
+          break;
+        }
+        if (attempt + 1 < maxAttempts) {
           await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
         }
       } finally {
@@ -48,18 +53,16 @@ export class CloudSync {
     throw lastError;
   }
 
-
   // --- ПОСЕЩЕНИЯ ---
   async pushVisit(store) {
     try {
+      const isVisited = Boolean(store.visited);
       const payload = {
         store_code: store.storeCode,
-        visited: !!store.visited,
+        visited: isVisited,
+        visited_at: isVisited ? (store.visitedAt || new Date().toISOString()) : null,
         updated_at: new Date().toISOString()
       };
-      if (store.visited && store.visitedAt) {
-        payload.visited_at = store.visitedAt;
-      }
       await this._rest('stores_state', {
         method: 'POST',
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
@@ -74,17 +77,21 @@ export class CloudSync {
     const data = await this._rest('/rest/v1/stores_state?select=*');
     if (!Array.isArray(data)) return localStores;
 
-    const remoteMap = new Map(data.map(item => [item.store_code, item]));
+    const remoteMap = new Map(data.map(item => [String(item.store_code), item]));
     for (const store of localStores) {
-      const remote = remoteMap.get(store.storeCode);
-      if (remote && (store.visited !== remote.visited || store.visitedAt !== remote.visited_at)) {
-        store.visited = remote.visited;
-        store.visitedAt = remote.visited_at;
+      const remote = remoteMap.get(String(store.storeCode));
+      if (!remote) continue;
+      const remoteVisited = Boolean(remote.visited);
+      const remoteAt = remote.visited_at ?? null;
+      if (Boolean(store.visited) !== remoteVisited || (store.visitedAt ?? null) !== remoteAt) {
+        store.visited = remoteVisited;
+        store.visitedAt = remoteAt;
         await db.updateStore(store);
       }
     }
     return localStores;
   }
+
   async resetAllVisits() {
     await this._rest('/rest/v1/stores_state?visited=eq.true', {
       method: 'PATCH',
@@ -99,18 +106,27 @@ export class CloudSync {
 
   // --- ФОТО АКТОВ ---
   async uploadActPhoto(storeCode, blob, comment = '') {
-    const actId = crypto.randomUUID();
-    const filePath = `${storeCode}/${actId}.jpg`;
+    const actId = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const safeCode = encodeURIComponent(storeCode);
+    const filePath = `${safeCode}/${actId}.jpg`;
 
-    const upRes = await fetch(`${this.baseUrl}/storage/v1/object/acts-photos/${filePath}`, {
-      method: 'POST',
-      headers: {
-        'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${SUPABASE_KEY}`,
-        'Content-Type': 'image/jpeg'
-      },
-      body: blob
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45000);
+    let upRes;
+    try {
+      upRes = await fetch(`${this.baseUrl}/storage/v1/object/acts-photos/${filePath}`, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          'Content-Type': 'image/jpeg'
+        },
+        body: blob
+      });
+    } finally {
+      clearTimeout(timer);
+    }
     if (!upRes.ok) throw new Error('Ошибка загрузки фото в облако');
 
     const publicUrl = `${this.baseUrl}/storage/v1/object/public/acts-photos/${filePath}`;
@@ -122,7 +138,7 @@ export class CloudSync {
         store_code: storeCode,
         file_path: filePath,
         public_url: publicUrl,
-        comment: comment.trim(),
+        comment: comment.trim().slice(0, 500),
         updated_at: new Date().toISOString()
       })
     });
@@ -155,7 +171,7 @@ export class CloudSync {
       method: 'PATCH',
       headers: { 'Prefer': 'return=minimal' },
       body: JSON.stringify({
-        comment: comment.trim(),
+        comment: comment.trim().slice(0, 500),
         updated_at: new Date().toISOString()
       })
     });
@@ -166,10 +182,10 @@ export class CloudSync {
       await fetch(`${this.baseUrl}/storage/v1/object/acts-photos/${actRow.file_path}`, {
         method: 'DELETE',
         headers: {
-          'apikey': SUPABASE_KEY,
-          'Authorization': `Bearer ${SUPABASE_KEY}`
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`
         }
-      }).catch(() => {});
+      }).catch((e) => console.warn('Не удалось удалить файл из бакета:', e));
     }
     await this._rest(`/rest/v1/acts?id=eq.${encodeURIComponent(actRow.id)}`, {
       method: 'PATCH',
@@ -190,7 +206,7 @@ export class CloudSync {
         ticket_number: task.ticketNumber,
         store_code: task.storeCode,
         store_address: task.storeAddress,
-        raw_text: task.rawText,
+        raw_text: String(task.rawText || '').slice(0, 5000),
         is_done: false
       })
     });
